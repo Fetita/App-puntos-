@@ -30,6 +30,11 @@ El Anotador de Truco es el tanteador más lindo y más fácil de usar: fósforos
 • Modos rotativos para 3, 5 y 7: las parejas cambian cada mano y uno descansa, con puntaje individual.
 • Pica pica para 6 y 7: se juega 3 vs 3 con equipos que rotan y, cuando alguien llega a 5, se alterna con manos pica pica en las que cada uno se enfrenta al de enfrente. Puntaje individual.
 
+★ TORNEOS
+• De parejas (2 vs 2) o de tríos (3 vs 3).
+• Eliminación directa de hasta 16 equipos con cruces sorteados, o todos contra todos de hasta 10 equipos con tabla de posiciones y final opcional entre los dos primeros.
+• Cada partido se anota con el tanteador de siempre: se puede pausar y retomar, o cargar el resultado de otra mesa.
+
 ★ EL TANTEADOR DE SIEMPRE
 • Fósforos de tiza dibujados como en el cuaderno.
 • Malas y buenas separadas.
@@ -52,7 +57,7 @@ Descargá el Anotador de Truco y que empiece la partida. ¡Son 30, ganaron!
 `Juegos → Cartas`  ·  Tipo: Aplicación (utilidad de juego)
 
 ### Etiquetas / tags sugeridos
-`truco`, `anotador`, `tanteador`, `cartas`, `envido`
+`truco`, `anotador`, `tanteador`, `cartas`, `envido`, `torneo`
 
 ### Datos del listado
 - **Email de contacto:** aferrer@eagerworks.com
@@ -79,7 +84,7 @@ El tanteador de truco más lindo: fósforos, malas y buenas, envido y truco a un
 
 ### Keywords (≤ 100 caracteres, separadas por coma, sin espacios)
 ```
-truco,anotador,tanteador,cartas,envido,puntaje,naipes,argentino,uruguayo,score
+truco,anotador,tanteador,torneo,cartas,envido,puntaje,naipes,argentino,uruguayo,score
 ```
 
 ### Description (≤ 4000)
@@ -94,6 +99,11 @@ DE 2 A 7 JUGADORES
 - 3 vs 3
 - Modos rotativos para 3, 5 y 7: las parejas cambian cada mano y uno descansa, con puntaje individual.
 - Pica pica para 6 y 7: se juega 3 vs 3 con equipos que rotan y, cuando alguien llega a 5, se alterna con manos pica pica en las que cada uno se enfrenta al de enfrente. Puntaje individual.
+
+TORNEOS
+- De parejas (2 vs 2) o de tríos (3 vs 3).
+- Eliminación directa de hasta 16 equipos con cruces sorteados, o todos contra todos de hasta 10 equipos con tabla de posiciones y final opcional entre los dos primeros.
+- Cada partido se anota con el tanteador de siempre: se puede pausar y retomar, o cargar el resultado de otra mesa.
 
 EL TANTEADOR DE SIEMPRE
 - Fósforos de tiza dibujados como en el cuaderno.
@@ -136,6 +146,7 @@ Primary: `Games → Card`  ·  Secondary: `Entertainment`
 Keep score of your truco games the way it's done at the table — chalk tallies, "malas" and "buenas", with envido and truco one tap away.
 
 - 2 to 7 players: 1v1, 2v2, 3v3, rotating modes (3/5/7) where pairs change each hand, plus "pica pica" for 6 and 7: once someone reaches 5, hands alternate between 3v3 and head-to-head duels. Individual scoring.
+- Tournaments for pairs (2v2) or trios (3v3): single elimination with a random draw, or round robin with a standings table and an optional final. Pause and resume matches, or enter results from other tables.
 - Classic chalk-tally scoreboard, malas/buenas split.
 - Quick +1/+2/+3 buttons and a full envido & truco call panel.
 - Works offline. Never loses your game. No ads. No sign-up.
