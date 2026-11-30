@@ -1,7 +1,8 @@
 # Anotador de Truco
 
 El anotador de truco más lindo: fósforos de tiza, malas y buenas, envido y truco
-a un toque. De 2 a 7 jugadores (incluye modos rotativos). Funciona sin internet.
+a un toque. De 2 a 7 jugadores (incluye modos rotativos) y torneos de parejas o
+tríos, por eliminación directa o todos contra todos. Funciona sin internet.
 
 La app es una web app (HTML/CSS/JS, sin build) envuelta con **Capacitor** para
 publicarse en **App Store** y **Google Play**.

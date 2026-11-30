@@ -432,6 +432,128 @@
     .canto-btn-a:active { background:rgba(227,179,65,.3); }
     .canto-btn-b { background:rgba(207,68,54,.14); border-color:rgba(207,68,54,.38); color:var(--red-l); }
     .canto-btn-b:active { background:rgba(207,68,54,.3); }
+    /* en torneo el botón lleva el nombre del equipo: se recorta el nombre, nunca los puntos */
+    .cb-name { display:inline-block; max-width:64px; overflow:hidden; text-overflow:ellipsis;
+      white-space:nowrap; vertical-align:bottom; }
+    .gh-title { min-width:0; }
+    .gh-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+    .pill { flex-shrink:0; white-space:nowrap; }
+    .se-label { text-align:center; word-break:break-word; }
+    .score-col { min-width:0; }   /* columnas parejas aunque un nombre sea largo */
+    .se-label.se-t { align-self:stretch; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:1px; }
+    .board-team { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere; }
+    .bg-tall .board-team { min-height:36px; }   /* un nombre en 2 renglones: los fósforos quedan alineados */
+
+    /* ── TORNEO ── */
+    .home-tabs { display:flex; gap:7px; margin:0 0 14px; }
+    .home-tabs .mode-btn { padding:12px 6px; font-size:16px; }
+    .tab-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--red-l);
+      margin-left:6px; vertical-align:middle; box-shadow:0 0 0 2px rgba(0,0,0,.25); }
+    .mode-selector.t-sel { margin-top:0; }
+    .t-stepper { display:flex; align-items:center; justify-content:center; gap:20px; margin-bottom:6px; }
+    .t-step {
+      width:46px; height:46px; border-radius:50%; background:rgba(0,0,0,.25);
+      border:1.5px solid var(--line); color:var(--gold-l); font-family:Georgia,serif;
+      font-size:24px; font-weight:700; line-height:1; cursor:pointer; -webkit-appearance:none;
+    }
+    .t-step:active { transform:scale(.92); }
+    .t-step:disabled { opacity:.3; }
+    .t-count { font-family:Georgia,serif; font-size:34px; font-weight:700; color:var(--cream);
+      min-width:44px; text-align:center; }
+    .t-team { padding:12px 0; border-bottom:1px solid var(--line); }
+    .t-team:last-of-type { border-bottom:none; }
+    .t-team-head { display:flex; align-items:center; gap:10px; }
+    .t-team-head .avatar { width:34px; height:34px; font-size:15px; }
+    .t-players { display:flex; gap:7px; margin-top:8px; padding-left:44px; }
+    .t-players .field { padding:10px; font-size:15px; min-width:0; }
+    .t-players.t-3 { padding-left:0; }   /* tríos: sin sangría, así entran los tres nombres */
+    .t-chip {
+      display:block; margin:12px auto 0; padding:9px 16px; border-radius:50px;
+      background:rgba(0,0,0,.25); border:1.5px solid var(--line); color:var(--cream-d);
+      font-family:Georgia,serif; font-size:14px; font-weight:700; cursor:pointer; -webkit-appearance:none;
+    }
+    .t-chip.t-chip-on {
+      background:linear-gradient(160deg,rgba(227,179,65,.25),rgba(227,179,65,.12));
+      border-color:var(--gold); color:var(--gold-l);
+    }
+    .t-summary { font-size:14px; color:var(--cream-d); font-style:italic; line-height:1.5; margin-bottom:14px; }
+    .t-redraw { margin:0 0 14px; }
+
+    /* tarjeta de cruce */
+    .match {
+      position:relative; background:rgba(0,0,0,.25); border:1px solid var(--line);
+      border-radius:12px; padding:10px 12px; margin-bottom:10px;
+    }
+    .match:last-child { margin-bottom:0; }
+    .match.m-playing { border-color:rgba(227,179,65,.55); box-shadow:0 0 0 2px rgba(227,179,65,.12); }
+    .match.m-editing { border-color:var(--gold); }
+    .m-row { display:flex; align-items:center; gap:9px; padding:4px 0; }
+    .m-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+    .m-dot-a { background:var(--gold); } .m-dot-b { background:var(--red); }
+    .m-team {
+      flex:1; min-width:0; font-family:Georgia,serif; font-size:15px; font-weight:700;
+      color:var(--cream); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .m-tbd .m-team { color:var(--cream-d); font-weight:400; font-style:italic; font-size:14px; }
+    .m-done .m-row .m-team { color:var(--cream-d); font-weight:400; }
+    .m-score { font-family:Georgia,serif; font-size:20px; font-weight:700; color:var(--cream-d);
+      min-width:30px; text-align:right; white-space:nowrap; }
+    .m-done .m-row.m-win .m-team, .m-row.m-win .m-score { color:var(--gold-l); font-weight:700; }
+    .m-tag {
+      position:absolute; top:-9px; right:12px; padding:2px 9px; border-radius:20px;
+      background:linear-gradient(160deg,var(--gold-l),var(--gold)); color:var(--ink);
+      font-size:10px; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+    }
+    .m-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:9px; }
+    .m-actions-end { justify-content:flex-end; margin-top:0; }
+    .m-btn {
+      flex:1; padding:9px 8px; border-radius:9px; border:1.5px solid rgba(244,234,210,.3);
+      background:rgba(244,234,210,.06); color:var(--cream); font-family:Georgia,serif;
+      font-size:14px; font-weight:700; white-space:nowrap; cursor:pointer; -webkit-appearance:none;
+    }
+    .m-btn:active { transform:scale(.96); }
+    .m-btn-gold {
+      background:linear-gradient(160deg,var(--gold-l),var(--gold) 55%,var(--gold-d));
+      border-color:var(--gold-d); color:var(--ink);
+    }
+    .m-btn-danger { color:var(--red-l); border-color:rgba(207,68,54,.5); background:rgba(207,68,54,.08); }
+    .m-link {
+      background:transparent; border:none; color:var(--gold); font-family:Georgia,serif;
+      font-size:13px; font-weight:700; letter-spacing:.5px; padding:4px 2px; cursor:pointer; -webkit-appearance:none;
+    }
+    .m-form-title { font-family:Georgia,serif; font-size:12px; text-transform:uppercase; letter-spacing:1.5px;
+      color:var(--gold); margin-bottom:6px; }
+    .m-form-row { display:flex; align-items:center; gap:10px; padding:4px 0; }
+    .m-input {
+      width:84px; flex-shrink:0; background:rgba(0,0,0,.3); border:1.5px solid var(--line);
+      border-radius:10px; padding:8px; color:var(--cream); font-family:Georgia,serif;
+      font-size:22px; font-weight:700; text-align:center; outline:none;
+      -webkit-appearance:none; -moz-appearance:textfield;
+    }
+    .m-input:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(227,179,65,.15); }
+    .t-bye { font-family:Georgia,serif; font-size:14px; color:var(--cream); margin-top:10px; padding:8px 2px 0;
+      border-top:1px dashed var(--line); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .t-bye span { color:var(--cream-d); font-style:italic; font-size:13px; }
+    .t-byes { margin-top:10px; }
+    .t-byes .t-bye { margin-top:0; padding:8px 2px 6px; }
+    .t-standings th, .t-standings td { padding:7px 3px; }
+    .t-standings td.t-st-name {
+      text-align:left; color:var(--cream); max-width:150px;
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+    }
+    .t-standings tr.t-champ-row td { color:var(--gold-l); font-weight:700; }
+    .t-champ {
+      display:flex; align-items:center; gap:14px; cursor:pointer;
+      border-color:rgba(227,179,65,.5);
+      background:linear-gradient(160deg,rgba(227,179,65,.18),rgba(3,28,19,.45));
+    }
+    .t-champ:active { transform:scale(.98); }
+    .t-champ-trophy { font-size:40px; line-height:1; filter:drop-shadow(0 3px 6px rgba(0,0,0,.4)); }
+    .t-champ-label { font-family:Georgia,serif; font-size:11px; font-weight:700; letter-spacing:2px;
+      text-transform:uppercase; color:var(--gold); }
+    .t-champ-name { font-family:Georgia,serif; font-size:22px; font-weight:700; color:var(--cream); }
+    .final-sub { display:block; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+      font-size:12px; font-weight:400; color:var(--cream-d); margin-top:2px; }
   </style>
 </head>
 <body>
@@ -465,6 +587,11 @@ var DEFAULT_STATE = {
   /* handKind: qué se juega esta mano — 'comun' (3 vs 3) o 'pica' (duelos).
      picaPts: puntos de la mano pica pica, uno por jugador. */
   handKind:'comun', picaPts:[],
+  /* torneos (ver la sección TORNEO): pestaña del inicio, borrador del armado,
+     el torneo, el cruce abierto en el tanteador, el cruce con el formulario de
+     resultado abierto, y la config de partida suelta que se guarda mientras se
+     juega un cruce para devolverla al volver al inicio */
+  home:'partida', tSetup:null, tournament:null, tMatch:null, tForm:null, casual:null,
 };
 
 /* El pica pica no arranca de entrada: se activa recién cuando un jugador llega
@@ -641,11 +768,21 @@ function splitSquares() {
 }
 
 /* ── RENDER ── */
+var lastScreen = null, tScroll = 0;
 function render() {
   var app = document.getElementById('app');
-  if (S.screen==='setup')  app.innerHTML = tplSetup();
-  if (S.screen==='game')   app.innerHTML = tplGame();
-  if (S.screen==='winner') app.innerHTML = tplWinner();
+  if (S.screen==='setup')      app.innerHTML = tplSetup();
+  if (S.screen==='game')       app.innerHTML = tplGame();
+  if (S.screen==='winner')     app.innerHTML = tplWinner();
+  if (S.screen==='tournament') app.innerHTML = tplTournament();
+  if (S.screen==='champion')   app.innerHTML = tplChampion();
+  /* al cambiar de pantalla arrancamos desde arriba, salvo al volver de un
+     cruce a la vista del torneo: ahí volvemos a donde estaba (fixture largo) */
+  if (S.screen !== lastScreen) {
+    var y = (S.screen==='tournament' && (lastScreen==='game' || lastScreen==='winner')) ? tScroll : 0;
+    if (lastScreen !== null) window.scrollTo(0, y);
+    lastScreen = S.screen;
+  }
   bind();
   saveState();
 }
@@ -661,7 +798,27 @@ function modeSelector(n) {
       + modeLabel(m) + '</button>';
   }).join('') + '</div>';
 }
+/* Logo + pestañas Partida | Torneo. La pestaña Partida es el armado de siempre;
+   la de Torneo está en la sección TORNEO. */
+function tplSetupHead() {
+  var torneo = S.home === 'torneo';
+  var live = S.tournament && S.tournament.champion === null;
+  return '<div class="setup animate">'
+    + '<div class="watermark" style="top:40%;left:-30px">'+suit('espada',260,'#f4ead2')+'</div>'
+    + '<div class="logo">'
+    + '<div class="logo-suits">'+suitFan(34)+'</div>'
+    + '<h1>Anotador de <span class="accent">Truco</span></h1>'
+    + '<p>'+(torneo ? 'Parejas o tríos, a eliminación o todos contra todos'
+                    : 'El primero en hacer '+S.target+' es chico')+'</p>'
+    + '</div>'
+    + '<div class="home-tabs">'
+    + '<button class="mode-btn'+(torneo?'':' mode-active')+'" id="tab-partida">Partida</button>'
+    + '<button class="mode-btn'+(torneo?' mode-active':'')+'" id="tab-torneo">🏆 Torneo'
+    + (live && !torneo ? '<span class="tab-dot"></span>' : '')+'</button>'
+    + '</div>';
+}
 function tplSetup() {
+  if (S.home === 'torneo') return tplSetupHead() + tplTHome() + '</div>';
   var n = S.numPlayers;
   var countBtns = [2,3,4,5,6,7].map(function(c){
     return '<button class="count-btn'+(c===n?' count-active':'')+'" id="cnt-'+c+'">'+c+'</button>';
@@ -685,13 +842,7 @@ function tplSetup() {
     for (var i=half;i<n;i++) rows += row(i);
   }
 
-  return '<div class="setup animate">'
-    + '<div class="watermark" style="top:40%;left:-30px">'+suit('espada',260,'#f4ead2')+'</div>'
-    + '<div class="logo">'
-    + '<div class="logo-suits">'+suitFan(34)+'</div>'
-    + '<h1>Anotador de <span class="accent">Truco</span></h1>'
-    + '<p>El primero en hacer '+S.target+' es chico</p>'
-    + '</div>'
+  return tplSetupHead()
     + '<div class="card">'
     + '<div class="card-label">Cuántos somos</div>'
     + '<div class="count-selector">'+countBtns+'</div>'
@@ -717,9 +868,10 @@ function tplSetup() {
 function tplGame() {
   var header = '<div class="game-header">'
     + '<div class="game-header-row">'
-    + '<div style="display:flex;align-items:center;gap:6px">'
+    + '<div style="display:flex;align-items:center;gap:6px;min-width:0">'
     + '<button class="btn-back" id="btn-menu">←</button>'
-    + '<span class="gh-title">'+suit('basto',20,'#f6d97f')+' Truco</span>'
+    + '<span class="gh-title">'+suit('basto',20,'#f6d97f')
+    + '<span class="gh-text">'+(inTMatch() ? esc(matchTitle(S.tournament, curTMatch())) : 'Truco')+'</span></span>'
     + '</div>'
     + '<span class="pill">Mano <b>'+S.round+'</b> · a <b>'+S.target+'</b>'
     + (isPicaHand() ? '<span class="pica-badge">pica pica</span>' : '')+'</span>'
@@ -756,7 +908,7 @@ function tplGame() {
     + '<div class="card-label">Anotar la mano</div>'
     + '<div class="score-entry">'
     + '<div class="score-col">'
-    + '<div class="se-label se-a">'+(isIndividual()?'Equipo Oro':teamShort(S.teamAMembers,'Oro'))+'</div>'
+    + '<div class="se-label se-a'+(inTMatch()?' se-t':'')+'">'+entryLabel('a')+'</div>'
     + '<input class="big-input ia" id="ptsA" type="number" min="0" max="9999" inputmode="numeric" placeholder="0" value="'+S.ptsA+'">'
     + '<div class="steppers">'
     +   '<button class="step-btn step-a" id="addA1">+1</button>'
@@ -766,7 +918,7 @@ function tplGame() {
     + '</div>'
     + '<div class="score-vs">vs</div>'
     + '<div class="score-col">'
-    + '<div class="se-label se-b">'+(isIndividual()?'Equipo Copa':teamShort(S.teamBMembers,'Copa'))+'</div>'
+    + '<div class="se-label se-b'+(inTMatch()?' se-t':'')+'">'+entryLabel('b')+'</div>'
     + '<input class="big-input ib" id="ptsB" type="number" min="0" max="9999" inputmode="numeric" placeholder="0" value="'+S.ptsB+'">'
     + '<div class="steppers">'
     +   '<button class="step-btn step-b" id="addB1">+1</button>'
@@ -818,24 +970,50 @@ function teamShort(members, fallback) {
   if (!members || !members.length) return fallback;
   return members.map(function(i){ return esc(firstName(S.players[i].name)); }).join(' · ');
 }
+/* Nombres de los dos lados del tanteador por equipos. En partida suelta son
+   Oro y Copa; en un cruce de torneo, los nombres de los equipos (los colores
+   oro y copa no cambian). Devuelven texto sin escapar. */
+function sideShort(side) {
+  if (inTMatch()) { var m = curTMatch(); return teamNameOf(S.tournament, side==='a' ? m.a : m.b); }
+  return side==='a' ? 'Oro' : 'Copa';
+}
+function teamTitle(side) { return inTMatch() ? sideShort(side) : 'Equipo '+sideShort(side); }
+/* Jugadores que se listan bajo el nombre en el tanteador. En torneo, si el
+   nombre del equipo ya son sus jugadores ("Nico y Caro"), no se repiten. */
+function boardMembers(side) {
+  if (inTMatch()) {
+    var m = curTMatch(), t = S.tournament.teams[side==='a' ? m.a : m.b];
+    if (!t.custom) return [];
+  }
+  return side==='a' ? S.teamAMembers : S.teamBMembers;
+}
+/* Encabezado de cada columna de "Anotar la mano" (ya escapado) */
+function entryLabel(side) {
+  if (isIndividual()) return side==='a' ? 'Equipo Oro' : 'Equipo Copa';
+  if (inTMatch()) return esc(sideShort(side));
+  return side==='a' ? teamShort(S.teamAMembers,'Oro') : teamShort(S.teamBMembers,'Copa');
+}
 
 /* team mode: fósforos board */
 function tplScoreboardTeam() {
+  var tall = inTMatch() && Math.max(teamTitle('a').length, teamTitle('b').length) > 13;
   return '<div class="card animate">'
     + '<div class="card-label">'+suit('oro',14,'#e3b341')+' El tanteador</div>'
-    + '<div class="board-grid">'
-    + boardColumn('Oro', S.teamAMembers, S.teamScores[0], 'a')
-    + boardColumn('Copa', S.teamBMembers, S.teamScores[1], 'b')
+    + '<div class="board-grid'+(tall?' bg-tall':'')+'">'
+    + boardColumn(teamTitle('a'), boardMembers('a'), S.teamScores[0], 'a')
+    + boardColumn(teamTitle('b'), boardMembers('b'), S.teamScores[1], 'b')
     + '</div>'
     + '</div>';
 }
-function boardColumn(team, members, score, side) {
+function boardColumn(title, members, score, side) {
   var sp = splitSquares();
   var malasPts = Math.min(score, sp.malasMax);
   var buenasPts = Math.max(0, score - sp.malasMax);
-  var mem = members.map(function(i){ return esc(firstName(S.players[i].name)); }).join(' · ');
+  /* en torneo los jugadores son opcionales: los que no tienen nombre no se listan */
+  var mem = members.map(function(i){ return esc(firstName(S.players[i].name)); })
+                   .filter(function(x){ return x; }).join(' · ');
   return '<div class="board-col bc-'+side+'">'
-    + '<div class="board-team">Equipo '+team+'</div>'
+    + '<div class="board-team">'+esc(title)+'</div>'
     + '<div class="board-members">'+mem+'</div>'
     + '<div class="board-section-label">Malas</div>'
     + '<div class="squares-row">'+squaresRow(malasPts, sp.malasSquares, 38)+'</div>'
@@ -944,7 +1122,7 @@ function tplHistory() {
         + '<td class="'+(winA?'td-win':'')+'">'+h.ptsA+'</td>'
         + '<td class="'+(winB?'td-win':'')+'">'+h.ptsB+'</td></tr>';
     }).join('');
-    inner = '<table class="hist-table"><thead><tr><th></th><th>Oro</th><th>Copa</th></tr></thead><tbody>'+trs+'</tbody></table>';
+    inner = '<table class="hist-table"><thead><tr><th></th><th>'+esc(sideShort('a'))+'</th><th>'+esc(sideShort('b'))+'</th></tr></thead><tbody>'+trs+'</tbody></table>';
   }
   return '<div class="card">'
     + '<div class="hist-toggle" id="btn-hist">'
@@ -961,6 +1139,7 @@ function tplCantos() {
     + '<span>Cantos</span><span>'+(open?'▲':'▼')+'</span>'
     + '</button>';
   if (!open) return toggle;
+  var nameA = esc(sideShort('a')), nameB = esc(sideShort('b'));
   var lastG = '', rows = '';
   for (var ci=0; ci<CANTOS.length; ci++) {
     var c = CANTOS[ci];
@@ -972,8 +1151,8 @@ function tplCantos() {
     rows += '<div class="canto-row">'
       + '<span class="canto-name">'+c.label+'</span>'
       + '<div class="canto-btns">'
-      + '<button class="canto-btn canto-btn-a" id="ca-'+c.id+'">Oro +'+c.pts+'</button>'
-      + '<button class="canto-btn canto-btn-b" id="cb-'+c.id+'">Copa +'+c.pts+'</button>'
+      + '<button class="canto-btn canto-btn-a" id="ca-'+c.id+'"><span class="cb-name">'+nameA+'</span> +'+c.pts+'</button>'
+      + '<button class="canto-btn canto-btn-b" id="cb-'+c.id+'"><span class="cb-name">'+nameB+'</span> +'+c.pts+'</button>'
       + '</div></div>';
   }
   if (lastG) rows += '</div>';
@@ -982,6 +1161,7 @@ function tplCantos() {
 
 /* ── WINNER ── */
 function tplWinner() {
+  if (inTMatch()) return tplTWinner();
   var rounds = S.round-1;
   var inner = '';
   if (isIndividual()) {
@@ -1042,6 +1222,7 @@ function bind() {
   on('btn-again', playAgain);
   on('btn-menu',  goToMenu);
   on('btn-hist',  function(){ S.showHist=!S.showHist; render(); });
+  bindTournament();
   [2,3,4,5,6,7].forEach(function(c){ on('cnt-'+c, function(){ setNumPlayers(c); }); });
   ['equipos','rotativo','pica'].forEach(function(m){ on('mode-'+m, function(){ setMode(m); }); });
   if (isIndividual() && restCount()>0) {
@@ -1100,6 +1281,7 @@ function setNumPlayers(n) {
   render();
 }
 function setMode(m) {
+  collectCasualSetup();
   S = Object.assign({}, S, { mode:m });
   render();
 }
@@ -1111,7 +1293,7 @@ function startGame() {
     var sit0 = restCount()>0 ? n-1 : -1;
     var t = computeTeams(sit0, 0);
     S = Object.assign({}, S, {
-      screen:'game', target,
+      screen:'game', target, tMatch:null,
       players: names.map(function(name){ return {name:name,score:0}; }),
       round:1, sittingOut:sit0, picaSplit:0, swapSel:null, teamA:t.teamA, teamB:t.teamB,
       handKind:'comun', picaPts:[],
@@ -1122,7 +1304,7 @@ function startGame() {
     for (var i=0;i<half;i++) mA.push(i);
     for (var i=half;i<n;i++) mB.push(i);
     S = Object.assign({}, S, {
-      screen:'game', target,
+      screen:'game', target, tMatch:null,
       players: names.map(function(name){ return {name:name,score:0}; }),
       teamScores:[0,0], teamAMembers:mA, teamBMembers:mB,
       round:1, ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false,
@@ -1215,6 +1397,7 @@ function submitRound() {
   } else {
     var nts=[S.teamScores[0]+ptsA, S.teamScores[1]+ptsB];
     if (Math.max(nts[0],nts[1])>=S.target) {
+      if (inTMatch()) { finishTMatch(nts, newHistory); return; }
       var wi = nts[0]>=nts[1]?0:1;
       var mem = wi===0?S.teamAMembers:S.teamBMembers;
       var wn = 'Equipo '+(wi===0?'Oro':'Copa')+' — '+mem.map(function(i){return firstName(S.players[i].name);}).join(' + ');
@@ -1226,6 +1409,8 @@ function submitRound() {
   render();
 }
 function goToMenu() {
+  /* en un cruce de torneo no se pierde nada: queda en pausa con sus manos */
+  if (inTMatch()) { leaveMatch(); return; }
   if (!confirm('¿Abandonar la partida y volver al menú?')) return;
   S = Object.assign({}, S, {
     screen:'setup', winner:null, round:1, ptsA:'', ptsB:'', history:[], showHist:false, showCantos:false,
@@ -1250,6 +1435,780 @@ function playAgain() {
   render();
 }
 
+/* ── TORNEO ──
+   Torneos de truco estándar entre parejas (2 vs 2) o tríos (3 vs 3). Cada cruce
+   es un partido normal que se anota con el tanteador por equipos de siempre.
+   Dos formatos: eliminación directa (llaves) y todos contra todos (liga, con
+   final opcional entre los dos primeros).
+   Todo vive en S.tournament y se guarda con el resto del estado. Un cruce se
+   puede pausar (su tanteador queda en m.game) o cargar a mano si se anotó en
+   otra mesa. Los índices de equipo son los del armado; el sorteo sólo decide
+   dónde cae cada uno en las llaves o el fixture. */
+var T_MIN_TEAMS = 3;
+var T_MAX_TEAMS = { elim:16, liga:10 };
+var T_SLOTS = 16;   /* equipos que guarda el borrador: el máximo de cualquier formato */
+
+var ROUND_NAMES = ['Final','Semifinal','Cuartos de final','Octavos de final'];
+var ROUND_SHORT = { 'Final':'final', 'Semifinal':'semis', 'Cuartos de final':'cuartos', 'Octavos de final':'octavos' };
+
+/* ── TORNEO: modelo ── */
+function newTSetup() {
+  var teams = [];
+  for (var i=0;i<T_SLOTS;i++) teams.push({ name:'', players:['','',''] });
+  return { format:'elim', teamSize:2, nTeams:4, target:30, ligaFinal:true, teams:teams };
+}
+function tSetup() {
+  if (!S.tSetup) S.tSetup = newTSetup();
+  return S.tSetup;
+}
+function newMatch(id, phase, round, a, b) {
+  return { id:id, phase:phase, round:round, a:a, b:b, next:null, nextSide:null,
+    status:'pending', scoreA:null, scoreB:null, winner:null, game:null };
+}
+function inTMatch() {
+  return S.tMatch !== null && S.tMatch !== undefined && !!S.tournament && !!S.tournament.matches[S.tMatch];
+}
+function curTMatch() { return S.tournament.matches[S.tMatch]; }
+function teamNameOf(T, i) { return (i===null || i===undefined) ? '' : T.teams[i].name; }
+function winnerTeam(m) { return m.winner==='a' ? m.a : m.winner==='b' ? m.b : null; }
+function loserTeam(m)  { return m.winner==='a' ? m.b : m.winner==='b' ? m.a : null; }
+function isReady(m)    { return m.status==='pending' && m.a!==null && m.b!==null; }
+function tStarted(T) {
+  return T.matches.some(function(m){ return m.status==='playing' || m.status==='done'; });
+}
+function joinY(list) {
+  return list.length < 2 ? list.join('') : list.slice(0,-1).join(', ')+' y '+list[list.length-1];
+}
+function shuffle(arr) {
+  var a = arr.slice();
+  for (var i=a.length-1;i>0;i--) { var j=Math.floor(Math.random()*(i+1)), t=a[i]; a[i]=a[j]; a[j]=t; }
+  return a;
+}
+/* Nombre de un equipo: el que le pusieron; si no, sus jugadores ("Nico y
+   Caro"); si tampoco, "Equipo N" con el número que tenía en el armado. */
+function resolveTeamName(t, idx, size) {
+  var name = (t.name||'').trim();
+  if (name) return name;
+  var ps = [];
+  for (var j=0;j<size;j++) { var p = firstName((t.players[j]||'').trim()); if (p) ps.push(p); }
+  return ps.length ? joinY(ps) : 'Equipo '+(idx+1);
+}
+
+/* ── TORNEO: eliminación directa ── */
+/* Ubicación estándar de las cabezas de serie en llaves de P puestos: el 1 y el
+   2 sólo se cruzan en la final y los puestos que sobran quedan repartidos.
+   [1,2] → [1,4,2,3] → [1,8,4,5,2,7,3,6] */
+function bracketOrder(P) {
+  var o = [1];
+  while (o.length < P) {
+    var n = o.length*2, x = [];
+    for (var i=0;i<o.length;i++) x.push(o[i], n+1-o[i]);
+    o = x;
+  }
+  return o;
+}
+function elimRoundsFor(n) { var P=1, R=0; while (P<n) { P*=2; R++; } return R; }
+function elimRounds(T) { return elimRoundsFor(T.teams.length); }
+function roundName(r, R) { return ROUND_NAMES[R-1-r] || ('Ronda '+(r+1)); }
+/* Arma todas las rondas de una vez. `order` es el resultado del sorteo: el
+   puesto k de las llaves es order[k-1], y los puestos mayores que N son pases
+   directos (nunca quedan dos enfrentados). */
+function buildElim(order) {
+  var N = order.length, P = 1;
+  while (P < N) P *= 2;
+  var seeds = bracketOrder(P), matches = [], rounds = [], id = 0, r, k;
+  for (r=0; (P>>(r+1)) >= 1; r++) {
+    var row = [];
+    for (k=0; k<(P>>(r+1)); k++) { var m = newMatch(id++, 'elim', r, null, null); matches.push(m); row.push(m); }
+    rounds.push(row);
+  }
+  for (r=0; r<rounds.length-1; r++) {
+    for (k=0; k<rounds[r].length; k++) {
+      rounds[r][k].next = rounds[r+1][Math.floor(k/2)].id;
+      rounds[r][k].nextSide = k%2===0 ? 'a' : 'b';
+    }
+  }
+  for (k=0; k<rounds[0].length; k++) {
+    var m0 = rounds[0][k], sa = seeds[2*k], sb = seeds[2*k+1];
+    m0.a = order[sa-1];
+    if (sb <= N) m0.b = order[sb-1];
+    else { m0.status = 'bye'; m0.winner = 'a'; }
+  }
+  syncBracket(matches);
+  return matches;
+}
+/* Recalcula quién juega cada cruce a partir de los resultados: vacía los cruces
+   que todavía no empezaron y vuelve a pasar a cada ganador. Los que ya
+   empezaron no se tocan (canEdit no deja cambiar los resultados que los
+   alimentan). Los cruces están ordenados por ronda, así que alcanza una pasada. */
+function syncBracket(matches) {
+  matches.forEach(function(m){ if (m.round>0 && m.status==='pending') { m.a = null; m.b = null; } });
+  matches.forEach(function(m){
+    if (m.next===null || (m.status!=='done' && m.status!=='bye')) return;
+    var nm = matches[m.next];
+    if (nm.status==='pending') nm[m.nextSide] = winnerTeam(m);
+  });
+}
+
+/* ── TORNEO: todos contra todos ── */
+/* Método del círculo: el primero queda fijo y el resto gira una posición por
+   fecha. Con N impar se suma un "libre" (null): al que le toca, descansa. */
+function buildLiga(order, withFinal) {
+  var ids = order.slice();
+  if (ids.length % 2) ids.push(null);
+  var n = ids.length, matches = [], libres = [], id = 0;
+  for (var f=0; f<n-1; f++) {
+    libres.push(null);
+    for (var k=0; k<n/2; k++) {
+      var x = ids[k], y = ids[n-1-k];
+      if (x===null || y===null) libres[f] = (x===null ? y : x);
+      else matches.push(newMatch(id++, 'liga', f, x, y));
+    }
+    ids = [ids[0], ids[n-1]].concat(ids.slice(1, n-1));
+  }
+  if (withFinal) matches.push(newMatch(id++, 'final', n-1, null, null));
+  return { matches:matches, libres:libres };
+}
+/* Tabla de la liga. Desempata: partidos ganados → diferencia de tantos →
+   tantos a favor → el partido entre ellos → orden del sorteo. */
+function standings(T) {
+  var rows = T.teams.map(function(_, i){ return { i:i, pj:0, pg:0, pp:0, tf:0, tc:0 }; });
+  var liga = T.matches.filter(function(m){ return m.phase==='liga' && m.status==='done'; });
+  liga.forEach(function(m){
+    var ra = rows[m.a], rb = rows[m.b];
+    ra.pj++; rb.pj++;
+    ra.tf += m.scoreA; ra.tc += m.scoreB;
+    rb.tf += m.scoreB; rb.tc += m.scoreA;
+    if (m.winner==='a') { ra.pg++; rb.pp++; } else { rb.pg++; ra.pp++; }
+  });
+  function h2h(x, y) {
+    for (var k=0;k<liga.length;k++) {
+      var m = liga[k];
+      if (m.a===x && m.b===y) return m.winner==='a' ? -1 : 1;
+      if (m.a===y && m.b===x) return m.winner==='a' ? 1 : -1;
+    }
+    return 0;
+  }
+  var drawPos = {};
+  (T.order||[]).forEach(function(t, k){ drawPos[t] = k; });
+  return rows.sort(function(x, y){
+    return (y.pg - x.pg)
+      || ((y.tf - y.tc) - (x.tf - x.tc))
+      || (y.tf - x.tf)
+      || h2h(x.i, y.i)
+      || ((drawPos[x.i]||0) - (drawPos[y.i]||0))
+      || (x.i - y.i);
+  });
+}
+function finalMatch(T) {
+  if (T.format==='elim') return T.matches[T.matches.length-1];
+  for (var k=0;k<T.matches.length;k++) if (T.matches[k].phase==='final') return T.matches[k];
+  return null;
+}
+function ligaDone(T) {
+  return T.matches.every(function(m){ return m.phase!=='liga' || m.status==='done'; });
+}
+/* Mientras la final no empezó, la juegan el 1º y el 2º de la liga terminada */
+function refreshLigaFinal(T) {
+  var f = finalMatch(T);
+  if (!f || f.status!=='pending') return;
+  if (ligaDone(T)) { var st = standings(T); f.a = st[0].i; f.b = st[1].i; }
+  else { f.a = null; f.b = null; }
+}
+
+/* ── TORNEO: resultados ── */
+function computeChampion(T) {
+  var f = finalMatch(T);
+  if (f) return f.status==='done' ? winnerTeam(f) : null;
+  return ligaDone(T) ? standings(T)[0].i : null;
+}
+/* Todo se recalcula desde los resultados: más simple y más difícil de romper
+   que ir corrigiendo de a poco cuando se carga, se corrige o se borra uno. */
+function afterResultChange(T) {
+  if (T.format==='elim') syncBracket(T.matches); else refreshLigaFinal(T);
+  T.champion = computeChampion(T);
+}
+/* `side` sólo hace falta si empataron (en el tanteador alguien puede pasarse
+   de los puntos en la misma mano): ahí se dice quién llegó primero. */
+function setResult(T, m, sa, sb, side) {
+  m.scoreA = sa; m.scoreB = sb;
+  m.winner = side || (sa > sb ? 'a' : 'b');
+  m.status = 'done'; m.game = null;
+  afterResultChange(T);
+}
+function clearResult(T, m) {
+  m.scoreA = null; m.scoreB = null; m.winner = null; m.status = 'pending'; m.game = null;
+  afterResultChange(T);
+}
+/* Un resultado se puede corregir mientras no haya arrancado lo que depende de él */
+function canEdit(T, m) {
+  if (m.status!=='done') return false;
+  if (m.phase==='elim') return m.next===null || T.matches[m.next].status==='pending';
+  if (m.phase==='liga') { var f = finalMatch(T); return !f || f.status==='pending'; }
+  return true;   /* la final de la liga */
+}
+/* El que está en juego primero; si no, el primero listo para jugar */
+function nextPlayable(T) {
+  var k;
+  for (k=0;k<T.matches.length;k++) if (T.matches[k].status==='playing') return T.matches[k];
+  for (k=0;k<T.matches.length;k++) if (isReady(T.matches[k])) return T.matches[k];
+  return null;
+}
+function matchTitle(T, m) {
+  if (m.phase==='elim') return roundName(m.round, elimRounds(T));
+  if (m.phase==='final') return 'Final';
+  return 'Fecha '+(m.round+1);
+}
+/* Clasificación final para el festejo. Eliminación: campeón, finalista y los
+   que perdieron las semis (3º compartido). Liga: la tabla, y si hubo final,
+   ella define el 1º y el 2º. */
+function finalRanking(T) {
+  var out = [];
+  if (T.format==='elim') {
+    var R = elimRounds(T), f = finalMatch(T);
+    out.push({ i:winnerTeam(f), pos:1, note:'' });
+    out.push({ i:loserTeam(f), pos:2, note:'Final' });
+    T.matches.forEach(function(m){
+      if (m.round===R-2 && m.status==='done') out.push({ i:loserTeam(m), pos:3, note:'Semifinal' });
+    });
+    return out;
+  }
+  var st = standings(T), fm = finalMatch(T);
+  var order = st.map(function(r){ return r.i; });
+  if (fm && fm.status==='done') {
+    var w = winnerTeam(fm), l = loserTeam(fm);
+    order = [w, l].concat(order.filter(function(i){ return i!==w && i!==l; }));
+  }
+  return order.map(function(i, k){
+    var r = st.filter(function(x){ return x.i===i; })[0];
+    return { i:i, pos:k+1, note:r.pg+' ganado'+(r.pg!==1?'s':'')+' de '+r.pj };
+  });
+}
+function tFormatLabel(T) {
+  return (T.teamSize===2 ? 'Parejas' : 'Tríos')+' · '
+    + (T.format==='elim' ? 'eliminación directa' : 'todos contra todos');
+}
+function tFormatHint(format, n, withFinal) {
+  if (format==='elim') {
+    var R = elimRoundsFor(n), byes = (1<<R) - n, names = [];
+    for (var r=0;r<R;r++) names.push(ROUND_SHORT[roundName(r,R)] || roundName(r,R));
+    var to = names[1]==='final' ? 'la final' : names[1];
+    return n+' equipos · '+(n-1)+' partidos · '+joinY(names)
+      + (byes ? ' · '+byes+(byes===1?' pasa':' pasan')+' directo a '+to : '');
+  }
+  var fechas = n%2 ? n : n-1;
+  return n+' equipos · '+(n*(n-1)/2)+' partidos en '+fechas+' fechas'
+    + (withFinal ? ' + la final' : '')
+    + (n%2 ? ' · cada fecha descansa uno' : '');
+}
+
+/* ── TORNEO: pantallas ── */
+/* Pestaña Torneo del inicio: el torneo en curso o el armado de uno nuevo */
+function tplTHome() {
+  var T = S.tournament;
+  if (T && T.champion===null) {
+    var played = T.matches.filter(function(m){ return m.status==='done'; }).length;
+    var total  = T.matches.filter(function(m){ return m.status!=='bye'; }).length;
+    return '<div class="card animate">'
+      + '<div class="card-label">'+suit('oro',14,'#e3b341')+' Torneo en curso</div>'
+      + '<div class="t-summary">'+tFormatLabel(T)+' · '+T.teams.length+' equipos<br>'
+      + played+' de '+total+' partidos jugados</div>'
+      + '<button class="btn btn-gold" id="btn-tvolver">Volver al torneo</button>'
+      + '<div style="height:10px"></div>'
+      + '<button class="btn btn-outline" id="btn-tabandonar">Abandonar el torneo</button>'
+      + '</div>';
+  }
+  return (T ? tplChampBanner(T, 'Último torneo · campeón', 'btn-tvolver') : '') + tplTSetup();
+}
+function tplTSetup() {
+  var ts = tSetup(), n = ts.nTeams, k = ts.teamSize, max = T_MAX_TEAMS[ts.format];
+  var sizeSel = '<div class="mode-selector t-sel">' + [2,3].map(function(s){
+    return '<button class="mode-btn'+(s===k?' mode-active':'')+'" id="tsz-'+s+'">'+s+' vs '+s+'</button>';
+  }).join('') + '</div>';
+  var fmtSel = '<div class="mode-selector t-sel">'
+    + '<button class="mode-btn'+(ts.format==='elim'?' mode-active':'')+'" id="tfmt-elim">Eliminación directa</button>'
+    + '<button class="mode-btn'+(ts.format==='liga'?' mode-active':'')+'" id="tfmt-liga">Todos contra todos</button>'
+    + '</div>';
+  var finalChip = ts.format==='liga'
+    ? '<button class="t-chip'+(ts.ligaFinal?' t-chip-on':'')+'" id="tfinal">'
+      + (ts.ligaFinal?'✓ ':'')+'Final entre 1º y 2º</button>'
+    : '';
+  var teams = '';
+  for (var i=0;i<n;i++) {
+    var t = ts.teams[i], ps = '';
+    for (var j=0;j<k;j++) {
+      ps += '<input class="field" id="tp-'+i+'-'+j+'" type="text" maxlength="18"'
+        + ' placeholder="Jugador '+(j+1)+'" value="'+esc(t.players[j]||'')+'">';
+    }
+    teams += '<div class="t-team">'
+      + '<div class="t-team-head"><em class="avatar c'+(i%7)+'">'+(i+1)+'</em>'
+      + '<input class="field" id="tn-'+i+'" type="text" maxlength="24"'
+      + ' placeholder="Equipo '+(i+1)+'" value="'+esc(t.name||'')+'"></div>'
+      + '<div class="t-players'+(k===3?' t-3':'')+'">'+ps+'</div>'
+      + '</div>';
+  }
+  return '<div class="card">'
+    + '<div class="card-label">Formato</div>'
+    + sizeSel
+    + '<div class="mode-hint">'+(k===2 ? 'Parejas · cada partido es 2 contra 2' : 'Tríos · cada partido es 3 contra 3')
+    + ' · truco de siempre, con malas y buenas</div>'
+    + '</div>'
+    + '<div class="card">'
+    + '<div class="card-label">Tipo de torneo</div>'
+    + fmtSel
+    + '<div class="mode-hint">'+tFormatHint(ts.format, n, ts.ligaFinal)+'</div>'
+    + finalChip
+    + '</div>'
+    + '<div class="card">'
+    + '<div class="card-label">Equipos</div>'
+    + '<div class="t-stepper">'
+    + '<button class="t-step" id="tcnt-minus"'+(n<=T_MIN_TEAMS?' disabled':'')+'>−</button>'
+    + '<span class="t-count">'+n+'</span>'
+    + '<button class="t-step" id="tcnt-plus"'+(n>=max?' disabled':'')+'>+</button>'
+    + '</div>'
+    + '<div class="mode-hint" style="margin:0 0 4px">Nombres y jugadores son opcionales</div>'
+    + teams
+    + '<button class="btn-mezclar" id="btn-tsortear">🔀 Sortear jugadores entre los equipos</button>'
+    + '</div>'
+    + '<div class="card">'
+    + '<div class="card-label">Puntos para ganar</div>'
+    + '<div class="target-row">'
+    + '<label>Cada partido a</label>'
+    + '<input class="field" id="ttgt" type="number" min="5" max="9999" value="'+esc(ts.target)+'">'
+    + '</div>'
+    + '</div>'
+    + '<button class="btn btn-gold" id="btn-tcrear">Armar el torneo</button>';
+}
+
+function tplChampBanner(T, label, id) {
+  return '<div class="card animate t-champ" id="'+id+'">'
+    + '<span class="t-champ-trophy">🏆</span>'
+    + '<div><div class="t-champ-label">'+label+'</div>'
+    + '<div class="t-champ-name">'+esc(teamNameOf(T, T.champion))+'</div></div>'
+    + '</div>';
+}
+
+/* Vista del torneo: llaves o tabla + fixture */
+function tplTournament() {
+  var T = S.tournament;
+  var header = '<div class="game-header">'
+    + '<div class="game-header-row">'
+    + '<div style="display:flex;align-items:center;gap:6px;min-width:0">'
+    + '<button class="btn-back" id="btn-tback">←</button>'
+    + '<span class="gh-title">'+suit('oro',20,'#f6d97f')+'<span class="gh-text">Torneo</span></span>'
+    + '</div>'
+    + '<span class="pill">'+T.teamSize+' vs '+T.teamSize+' · a <b>'+T.target+'</b></span>'
+    + '</div>'
+    + '</div>';
+  var body = '';
+  if (T.champion!==null) body += tplChampBanner(T, 'Campeón', 'btn-tfiesta');
+  if (!tStarted(T)) body += '<button class="btn-mezclar t-redraw" id="btn-tresortear">🔀 Volver a sortear los cruces</button>';
+  body += T.format==='elim' ? tplBracket(T) : tplLiga(T);
+  body += T.champion!==null
+    ? '<button class="btn btn-outline" id="btn-tnuevo">Armar otro torneo</button>'
+    : '<button class="btn btn-outline" id="btn-tabandonar">Abandonar el torneo</button>';
+  var nx = T.champion===null ? nextPlayable(T) : null;
+  var footer = nx
+    ? '<div class="game-footer"><button class="btn btn-gold" id="btn-tnext">'
+      + (nx.status==='playing' ? 'Seguir el partido en juego' : 'Jugar el próximo partido')+'</button></div>'
+    : '';
+  return '<div class="game">'
+    + header
+    + '<div class="game-body">'
+    + body
+    + '<div style="height:16px"></div>'
+    + '</div>'
+    + footer
+    + '</div>';
+}
+function tplBracket(T) {
+  var R = elimRounds(T), out = '';
+  for (var r=0;r<R;r++) {
+    var ms = T.matches.filter(function(m){ return m.round===r; });
+    var real = ms.filter(function(m){ return m.status!=='bye'; });
+    var byes = ms.filter(function(m){ return m.status==='bye'; });
+    out += '<div class="card animate">'
+      + '<div class="card-label">'+roundName(r,R)+'</div>'
+      + real.map(function(m){ return tplMatch(T, m); }).join('')
+      + (byes.length
+          ? '<div class="t-byes">'+byes.map(function(m){
+              return '<div class="t-bye">'+esc(teamNameOf(T,m.a))+' <span>· pasa directo</span></div>';
+            }).join('')+'</div>'
+          : '')
+      + '</div>';
+  }
+  return out;
+}
+function tplLiga(T) {
+  var st = standings(T);
+  var rows = st.map(function(r, pos){
+    var dif = r.tf - r.tc;
+    return '<tr'+(T.champion===r.i?' class="t-champ-row"':'')+'>'
+      + '<td>'+(pos+1)+'</td>'
+      + '<td class="t-st-name">'+esc(teamNameOf(T,r.i))+'</td>'
+      + '<td>'+r.pj+'</td><td class="td-win">'+r.pg+'</td><td>'+r.pp+'</td>'
+      + '<td>'+(dif>0?'+':'')+dif+'</td></tr>';
+  }).join('');
+  var out = '<div class="card animate">'
+    + '<div class="card-label">'+suit('oro',14,'#e3b341')+' Tabla de posiciones</div>'
+    + '<table class="hist-table t-standings"><thead><tr><th>#</th><th style="text-align:left">Equipo</th>'
+    + '<th>PJ</th><th>PG</th><th>PP</th><th>Dif</th></tr></thead><tbody>'+rows+'</tbody></table>'
+    + '</div>';
+  /* la final va al fondo mientras se juega la liga; cuando termina, es lo que
+     importa y sube abajo de la tabla */
+  var fm = finalMatch(T);
+  var finalCard = fm
+    ? '<div class="card animate">'
+      + '<div class="card-label">'+suit('copa',14,'#cf4436')+' Final</div>'
+      + tplMatch(T, fm)
+      + '</div>'
+    : '';
+  if (ligaDone(T)) out += finalCard;
+  for (var f=0; f<T.libres.length; f++) {
+    var ms = T.matches.filter(function(m){ return m.phase==='liga' && m.round===f; });
+    var libre = T.libres[f];
+    out += '<div class="card animate">'
+      + '<div class="card-label">Fecha '+(f+1)+'</div>'
+      + ms.map(function(m){ return tplMatch(T, m); }).join('')
+      + (libre!==null && libre!==undefined ? '<div class="t-bye">Libre: '+esc(teamNameOf(T,libre))+'</div>' : '')
+      + '</div>';
+  }
+  if (!ligaDone(T)) out += finalCard;
+  return out;
+}
+/* Quién juega de cada lado; si todavía no se sabe, de dónde sale */
+function slotLabel(T, m, side) {
+  var t = side==='a' ? m.a : m.b;
+  if (t!==null) return esc(teamNameOf(T, t));
+  if (m.phase==='final') return side==='a' ? '1º de la tabla' : '2º de la tabla';
+  for (var k=0;k<T.matches.length;k++) {
+    var f = T.matches[k];
+    if (f.next===m.id && f.nextSide===side && f.a!==null && f.b!==null)
+      return 'Ganador de '+esc(teamNameOf(T,f.a))+' – '+esc(teamNameOf(T,f.b));
+  }
+  return 'A definir';
+}
+function tplMatch(T, m) {
+  if (S.tForm===m.id) return '<div class="match m-editing">'+tplResultForm(T, m)+'</div>';
+  var done = m.status==='done', playing = m.status==='playing';
+  function row(side) {
+    var t = side==='a' ? m.a : m.b, idx = side==='a' ? 0 : 1;
+    var score = done ? (side==='a' ? m.scoreA : m.scoreB)
+              : (playing && m.game) ? m.game.teamScores[idx] : '';
+    var win = done && m.winner===side;
+    return '<div class="m-row'+(win?' m-win':'')+(t===null?' m-tbd':'')+'">'
+      + '<span class="m-dot m-dot-'+side+'"></span>'
+      + '<span class="m-team">'+slotLabel(T, m, side)+'</span>'
+      + '<span class="m-score">'+score+(win?' ✓':'')+'</span>'
+      + '</div>';
+  }
+  var acts = '';
+  if (isReady(m) || playing) {
+    acts = '<div class="m-actions">'
+      + '<button class="m-btn m-btn-gold" id="m-play-'+m.id+'">'+(playing?'Seguir':'Anotar')+'</button>'
+      + '<button class="m-btn" id="m-load-'+m.id+'">Cargar resultado</button>'
+      + '</div>';
+  } else if (done && canEdit(T, m)) {
+    acts = '<div class="m-actions m-actions-end"><button class="m-link" id="m-fix-'+m.id+'">Corregir</button></div>';
+  }
+  return '<div class="match'+(playing?' m-playing':'')+(done?' m-done':'')+'">'
+    + (playing ? '<span class="m-tag">En juego</span>' : '')
+    + row('a') + row('b') + acts
+    + '</div>';
+}
+function tplResultForm(T, m) {
+  var sa = '', sb = '';
+  if (m.status==='done') { sa = m.scoreA; sb = m.scoreB; }
+  else if (m.game) { sa = m.game.teamScores[0]; sb = m.game.teamScores[1]; }
+  function row(side, v) {
+    return '<div class="m-form-row">'
+      + '<span class="m-dot m-dot-'+side+'"></span>'
+      + '<span class="m-team">'+esc(teamNameOf(T, side==='a' ? m.a : m.b))+'</span>'
+      + '<input class="m-input" id="tr-'+side+'" type="number" min="0" max="9999" inputmode="numeric"'
+      + ' placeholder="0" value="'+v+'">'
+      + '</div>';
+  }
+  return '<div class="m-form-title">'+(m.status==='done' ? 'Corregir el resultado' : 'Cargar el resultado')+'</div>'
+    + row('a', sa) + row('b', sb)
+    + '<div class="m-actions">'
+    + '<button class="m-btn m-btn-gold" id="tr-save">Guardar</button>'
+    + '<button class="m-btn" id="tr-cancel">Cancelar</button>'
+    + (m.status==='done' ? '<button class="m-btn m-btn-danger" id="tr-clear">Borrar</button>' : '')
+    + '</div>';
+}
+
+/* Ganador de un cruce anotado con el tanteador (el campeón tiene su pantalla) */
+function tplTWinner() {
+  var T = S.tournament, m = curTMatch();
+  var w = winnerTeam(m), l = loserTeam(m);
+  var sw = m.winner==='a' ? m.scoreA : m.scoreB, sl = m.winner==='a' ? m.scoreB : m.scoreA;
+  var rounds = S.round-1;
+  var label = '¡Ganaron el partido!';
+  if (m.phase==='elim' && m.next!==null) {
+    var nn = roundName(T.matches[m.next].round, elimRounds(T));
+    label = '¡Pasan a '+(nn==='Final' ? 'la final' : nn==='Semifinal' ? 'la semifinal' : nn.toLowerCase())+'!';
+  }
+  var note = '';
+  var fm = finalMatch(T);
+  if (m.phase==='liga' && fm && fm.status==='pending' && fm.a!==null) {
+    note = '<div class="winner-sub">Terminó la liga: la final es '+esc(teamNameOf(T,fm.a))
+      + ' contra '+esc(teamNameOf(T,fm.b))+'.</div>';
+  }
+  function row(t, score, win) {
+    var ps = T.teams[t].players.filter(function(p){ return p; }).map(esc).join(', ');
+    return '<div class="final-row">'
+      + '<span class="final-rank">'+(win?'🥇':'🥈')+'</span>'
+      + '<div class="final-name">'+esc(teamNameOf(T,t))+(ps?'<span class="final-sub">'+ps+'</span>':'')+'</div>'
+      + '<div class="final-pts '+(win?'t0':'t1')+'">'+score+'</div>'
+      + '</div>';
+  }
+  return '<div class="winner animate">'
+    + confettiHtml()
+    + '<div class="winner-crown logo-suits" style="display:flex;justify-content:center;gap:6px">'+suitFan(28)+'</div>'
+    + '<span class="trophy">🏆</span>'
+    + '<div class="winner-label">'+label+'</div>'
+    + '<div class="winner-name">'+esc(teamNameOf(T,w))+'</div>'
+    + '<div class="winner-sub">'+esc(matchTitle(T,m))+' · '+sw+' a '+sl+' · '
+    + rounds+' mano'+(rounds!==1?'s':'')+'</div>'
+    + note
+    + '<div class="card final-list" style="width:100%">'+row(w, sw, true)+row(l, sl, false)+'</div>'
+    + '<div style="height:18px"></div>'
+    + '<button class="btn btn-gold" id="btn-tcont">Volver al torneo</button>'
+    + '</div>';
+}
+
+/* Festejo del campeón */
+function tplChampion() {
+  var T = S.tournament, team = T.teams[T.champion];
+  var players = team.players.filter(function(p){ return p; }).map(esc).join(', ');
+  var medals = ['🥇','🥈','🥉'];
+  var list = finalRanking(T).map(function(r){
+    return '<div class="final-row">'
+      + '<span class="final-rank">'+(medals[r.pos-1] || r.pos+'º')+'</span>'
+      + '<div class="final-name">'+esc(teamNameOf(T,r.i))+(r.note?'<span class="final-sub">'+r.note+'</span>':'')+'</div>'
+      + '</div>';
+  }).join('');
+  var played = T.matches.filter(function(m){ return m.status==='done'; }).length;
+  return '<div class="winner animate">'
+    + confettiHtml()
+    + '<div class="winner-crown logo-suits" style="display:flex;justify-content:center;gap:6px">'+suitFan(28)+'</div>'
+    + '<span class="trophy">🏆</span>'
+    + '<div class="winner-label">¡Campeones del torneo!</div>'
+    + '<div class="winner-name">'+esc(team.name)+'</div>'
+    + '<div class="winner-sub">'+(players ? players+' · ' : '')
+    + T.teams.length+' equipos · '+played+' partido'+(played!==1?'s':'')+'</div>'
+    + '<div class="card final-list" style="width:100%">'+list+'</div>'
+    + '<div style="height:18px"></div>'
+    + '<button class="btn btn-gold" id="btn-tver">Ver el torneo</button>'
+    + '<div style="height:10px"></div>'
+    + '<button class="btn btn-outline" id="btn-tnuevo">Armar otro torneo</button>'
+    + '</div>';
+}
+
+/* ── TORNEO: acciones ── */
+function bindTournament() {
+  on('tab-partida', function(){ setHome('partida'); });
+  on('tab-torneo',  function(){ setHome('torneo'); });
+  on('btn-tvolver', goTournament);
+  on('btn-tabandonar', abandonTournament);
+  on('btn-tback', function(){ S = homeState(); render(); });
+  on('btn-tnuevo', function(){ S = homeState(); render(); });
+  on('btn-tcont', function(){ S = Object.assign({}, S, { screen:'tournament', tMatch:null }); render(); });
+  on('btn-tver', goTournament);
+  on('btn-tfiesta', function(){ S = Object.assign({}, S, { screen:'champion', tForm:null }); render(); });
+
+  if (S.screen==='setup' && S.home==='torneo') {
+    var ts = tSetup();
+    [2,3].forEach(function(k){ on('tsz-'+k, function(){ ts.teamSize = k; render(); }); });
+    ['elim','liga'].forEach(function(f){ on('tfmt-'+f, function(){ setTFormat(f); }); });
+    on('tcnt-minus', function(){ setTCount(-1); });
+    on('tcnt-plus',  function(){ setTCount(1); });
+    on('tfinal', function(){ ts.ligaFinal = !ts.ligaFinal; render(); });
+    on('btn-tsortear', sortearJugadores);
+    on('btn-tcrear', createTournament);
+    /* lo que se escribe va directo al borrador, sin redibujar (no se pierde el foco) */
+    for (var i=0;i<ts.nTeams;i++) {
+      (function(i){
+        onInput('tn-'+i, function(v){ ts.teams[i].name = v; });
+        for (var j=0;j<ts.teamSize;j++) {
+          (function(j){ onInput('tp-'+i+'-'+j, function(v){ ts.teams[i].players[j] = v; }); })(j);
+        }
+      })(i);
+    }
+    onInput('ttgt', function(v){ ts.target = v; });
+  }
+
+  if (S.screen==='tournament' && S.tournament) {
+    on('btn-tresortear', redrawTournament);
+    on('btn-tnext', function(){ var m = nextPlayable(S.tournament); if (m) openMatch(m.id); });
+    S.tournament.matches.forEach(function(m){
+      on('m-play-'+m.id, function(){ openMatch(m.id); });
+      on('m-load-'+m.id, function(){ openResultForm(m.id); });
+      on('m-fix-'+m.id,  function(){ openResultForm(m.id); });
+    });
+    on('tr-save', saveResultForm);
+    on('tr-cancel', function(){ S = Object.assign({}, S, { tForm:null }); render(); });
+    on('tr-clear', clearResultForm);
+  }
+}
+function onInput(id, fn) {
+  var el = q(id);
+  if (el) el.addEventListener('input', function(){ fn(el.value); saveState(); });
+}
+function setHome(tab) {
+  collectCasualSetup();
+  S = Object.assign({}, S, { home:tab });
+  render();
+}
+/* Lo tipeado en el armado de partida suelta (nombres y puntos) vive en los
+   inputs hasta que se arranca: lo guardamos antes de redibujar para no perderlo */
+function collectCasualSetup() {
+  if (S.screen!=='setup' || S.home==='torneo') return;
+  var names = [];
+  for (var i=0;i<S.numPlayers;i++) { var el = q('pn'+i); names[i] = el ? el.value : (S.playerNames[i]||''); }
+  var t = parseInt(val('tgt'), 10);
+  S = Object.assign({}, S, { playerNames:names, target: t>=5 ? t : S.target });
+}
+function setTFormat(f) {
+  var ts = tSetup();
+  ts.format = f;
+  ts.nTeams = Math.min(ts.nTeams, T_MAX_TEAMS[f]);
+  render();
+}
+function setTCount(d) {
+  var ts = tSetup();
+  ts.nTeams = Math.max(T_MIN_TEAMS, Math.min(T_MAX_TEAMS[ts.format], ts.nTeams + d));
+  render();
+}
+/* Para cuando la gente viene suelta: mezcla los nombres cargados y los vuelve
+   a repartir en orden. Los nombres de equipo quedan donde estaban. */
+function sortearJugadores() {
+  var ts = tSetup(), n = ts.nTeams, k = ts.teamSize, names = [], i, j;
+  for (i=0;i<n;i++) for (j=0;j<k;j++) {
+    var p = (ts.teams[i].players[j]||'').trim();
+    if (p) names.push(p);
+  }
+  if (names.length < 2) { alert('Primero cargá los nombres de los jugadores.'); return; }
+  names = shuffle(names);
+  var c = 0;
+  for (i=0;i<n;i++) for (j=0;j<k;j++) ts.teams[i].players[j] = c < names.length ? names[c++] : '';
+  render();
+}
+/* Sorteo de los cruces: mezcla el orden de los equipos y con eso arma las
+   llaves o el fixture */
+function drawTournament(T) {
+  T.order = shuffle(T.teams.map(function(_, i){ return i; }));
+  if (T.format==='elim') { T.matches = buildElim(T.order); T.libres = []; }
+  else { var lg = buildLiga(T.order, T.ligaFinal); T.matches = lg.matches; T.libres = lg.libres; }
+  T.champion = null;
+}
+function createTournament() {
+  var ts = tSetup(), n = ts.nTeams, k = ts.teamSize;
+  var target = Math.max(5, parseInt(val('ttgt'), 10) || 30);
+  ts.target = target;
+  var teams = [];
+  for (var i=0;i<n;i++) {
+    var t = ts.teams[i];
+    teams.push({ name:resolveTeamName(t, i, k), custom:!!(t.name||'').trim(),
+      players:t.players.slice(0, k).map(function(p){ return (p||'').trim(); }) });
+  }
+  var T = { format:ts.format, teamSize:k, target:target,
+    ligaFinal: ts.format==='liga' && !!ts.ligaFinal,
+    teams:teams, order:[], matches:[], libres:[], champion:null };
+  drawTournament(T);
+  S = Object.assign({}, S, { tournament:T, tMatch:null, tForm:null, screen:'tournament' });
+  render();
+}
+function redrawTournament() {
+  var T = S.tournament;
+  if (!T || tStarted(T)) return;
+  drawTournament(T);
+  render();
+}
+function goTournament() { S = Object.assign({}, S, { screen:'tournament', tForm:null }); render(); }
+/* Volver al inicio desde el torneo: se devuelve la config de partida suelta
+   (cantidad, modo y puntos) que pisó el último cruce que se anotó */
+function homeState(extra) {
+  return Object.assign({}, S, S.casual || {},
+    { casual:null, screen:'setup', home:'torneo', tMatch:null, tForm:null }, extra || {});
+}
+function abandonTournament() {
+  if (!confirm('¿Abandonar el torneo? Se pierden todos los resultados.')) return;
+  S = homeState({ tournament:null });
+  render();
+}
+/* Abrir un cruce en el tanteador de equipos de siempre (o retomarlo) */
+function openMatch(id) {
+  var T = S.tournament, m = T.matches[id], k = T.teamSize;
+  if (!m || (m.status!=='playing' && !isReady(m))) return;
+  tScroll = window.pageYOffset || 0;
+  var players = T.teams[m.a].players.concat(T.teams[m.b].players)
+    .map(function(p){ return { name:p||'', score:0 }; });
+  var mA = [], mB = [];
+  for (var i=0;i<k;i++) { mA.push(i); mB.push(k+i); }
+  var g = m.game || { teamScores:[0,0], history:[], round:1, ptsA:'', ptsB:'' };
+  m.status = 'playing';
+  S = Object.assign({}, S, {
+    casual: S.casual || { numPlayers:S.numPlayers, mode:S.mode, target:S.target },
+    screen:'game', tMatch:id, tForm:null,
+    mode:'equipos', numPlayers:2*k, target:T.target,
+    players:players, teamAMembers:mA, teamBMembers:mB,
+    teamScores:g.teamScores.slice(), history:g.history.slice(), round:g.round,
+    ptsA:g.ptsA||'', ptsB:g.ptsB||'',
+    handKind:'comun', winner:null, showHist:false, showCantos:false,
+  });
+  render();
+}
+/* La ← del tanteador: el cruce queda en pausa con sus manos. Si no se anotó
+   ninguna, vuelve a estar pendiente como si no se hubiera abierto. */
+function leaveMatch() {
+  var m = curTMatch();
+  if (m.status==='playing') {
+    if (S.history.length) {
+      m.game = { teamScores:S.teamScores.slice(), history:S.history.slice(), round:S.round,
+        ptsA:val('ptsA'), ptsB:val('ptsB') };
+    } else { m.game = null; m.status = 'pending'; }
+  }
+  S = Object.assign({}, S, { screen:'tournament', tMatch:null, ptsA:'', ptsB:'' });
+  render();
+}
+/* Alguien llegó a los puntos en el tanteador */
+function finishTMatch(nts, newHistory) {
+  var T = S.tournament, m = curTMatch();
+  var side = nts[0] > nts[1] ? 'a' : nts[1] > nts[0] ? 'b'
+    : (confirm('Empataron en '+nts[0]+'. ¿Quién llegó primero?\n\nAceptar: '+sideShort('a')
+        +'\nCancelar: '+sideShort('b')) ? 'a' : 'b');
+  var hadChampion = T.champion!==null;
+  setResult(T, m, nts[0], nts[1], side);
+  var base = { teamScores:nts, history:newHistory, round:S.round+1, ptsA:'', ptsB:'' };
+  if (!hadChampion && T.champion!==null) S = Object.assign({}, S, base, { screen:'champion', tMatch:null });
+  else S = Object.assign({}, S, base, { screen:'winner' });
+  render();
+}
+function openResultForm(id) {
+  S = Object.assign({}, S, { tForm:id });
+  render();
+  var el = q('tr-a'); if (el) el.focus();
+}
+function saveResultForm() {
+  var T = S.tournament, m = T.matches[S.tForm];
+  var sa = parseInt(val('tr-a'), 10), sb = parseInt(val('tr-b'), 10);
+  if (isNaN(sa) || isNaN(sb) || sa < 0 || sb < 0) { alert('Cargá los tantos de los dos equipos.'); return; }
+  if (sa === sb) { alert('No puede quedar empatado: alguien tiene que ganar el partido.'); return; }
+  var hadChampion = T.champion!==null;
+  setResult(T, m, sa, sb);
+  S = Object.assign({}, S, { tForm:null,
+    screen: (!hadChampion && T.champion!==null) ? 'champion' : 'tournament' });
+  render();
+}
+function clearResultForm() {
+  var T = S.tournament, m = T.matches[S.tForm];
+  if (!confirm('¿Borrar el resultado de este partido?')) return;
+  clearResult(T, m);
+  S = Object.assign({}, S, { tForm:null });
+  render();
+}
+
 /* ── UTILS ── */
 function q(id)   { return document.getElementById(id); }
 function val(id) { var el=q(id); return el?el.value:''; }
@@ -1264,6 +2223,15 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
   });
 }
+
+/* Arranque: completar lo que falte en estados guardados por versiones viejas y
+   no quedar parados en una pantalla de torneo sin torneo (no debería pasar) */
+if (!S.tSetup) S.tSetup = newTSetup();
+S.tForm = null;
+if (!S.tournament && (S.screen==='tournament' || S.screen==='champion')) S.screen = 'setup';
+if (S.screen==='champion' && S.tournament.champion===null) S.screen = 'tournament';
+if (S.screen!=='game' && S.screen!=='winner') S.tMatch = null;
+if (S.tMatch!==null && !inTMatch()) { S.tMatch = null; if (S.screen==='winner') S.screen = 'setup'; }
 
 render();
 </script>
