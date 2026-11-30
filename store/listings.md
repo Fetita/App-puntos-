@@ -137,6 +137,16 @@ Primary: `Games → Card`  ·  Secondary: `Entertainment`
 
 ---
 
+## Novedades por versión
+
+### 1.1 (versionCode 2) — Torneos
+Para "Novedades de esta versión" en Play (≤ 500 caracteres) y "What's New" en App Store:
+```
+¡Llegaron los torneos! Armá torneos de parejas (2 vs 2) o de tríos (3 vs 3): eliminación directa con cruces sorteados, o todos contra todos con tabla de posiciones y final entre los dos primeros. Cada partido se anota con el tanteador de siempre, se puede pausar y retomar, y el resultado de otra mesa se carga a mano.
+```
+
+---
+
 ## English fallback locale (optional)
 
 **Title:** Truco Scorekeeper

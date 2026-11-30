@@ -1,6 +1,6 @@
 {
   "name": "anotador-de-truco",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "description": "Anotador de Truco — el anotador de truco más lindo. App web envuelta con Capacitor para App Store y Google Play.",
   "scripts": {
