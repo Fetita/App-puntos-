@@ -587,6 +587,10 @@ var DEFAULT_STATE = {
   /* handKind: qué se juega esta mano — 'comun' (3 vs 3) o 'pica' (duelos).
      picaPts: puntos de la mano pica pica, uno por jugador. */
   handKind:'comun', picaPts:[], picaTeamsV2:true,
+  /* pica pica de 6: cómo pasan los duelos al tanteador — 'suma' (cada equipo
+     anota todo lo que hicieron sus jugadores) o 'diferencia' (sólo anota el
+     equipo que hizo más, la diferencia entre los dos) */
+  picaScoring:'suma',
   /* torneos (ver la sección TORNEO): pestaña del inicio, borrador del armado,
      el torneo, el cruce abierto en el tanteador, el cruce con el formulario de
      resultado abierto, y la config de partida suelta que se guarda mientras se
@@ -677,7 +681,10 @@ function modeLabel(m) {
 function modeHint(n) {
   if (S.mode === 'pica' && n === 6) {
     return 'Pica pica · 3 contra 3 con equipos fijos · desde que un equipo llega a '+PICA_FROM
-      + ' se alterna con manos pica pica (duelos contra el de enfrente, que suman para el equipo) · puntaje por equipo';
+      + ' se alterna con manos pica pica (duelos contra el de enfrente) · '
+      + (S.picaScoring === 'diferencia'
+          ? 'a diferencia: en la mano pica pica sólo anota el equipo que hizo más, por la diferencia'
+          : 'a suma: en la mano pica pica cada equipo anota todo lo que hicieron sus jugadores');
   }
   if (S.mode === 'pica') {
     return 'Pica pica · 3 vs 3 con equipos que rotan y uno que descansa'
@@ -829,6 +836,14 @@ function modeSelector(n) {
       + modeLabel(m) + '</button>';
   }).join('') + '</div>';
 }
+/* Pica pica de 6: a suma o a diferencia */
+function picaScoringSelector(n) {
+  if (!(S.mode === 'pica' && n === 6)) return '';
+  return '<div class="mode-selector">' + [['suma','A suma'],['diferencia','A diferencia']].map(function(o){
+    return '<button class="mode-btn'+(S.picaScoring===o[0]?' mode-active':'')+'" id="pscore-'+o[0]+'">'
+      + o[1] + '</button>';
+  }).join('') + '</div>';
+}
 /* Logo + pestañas Partida | Torneo. La pestaña Partida es el armado de siempre;
    la de Torneo está en la sección TORNEO. */
 function tplSetupHead() {
@@ -878,6 +893,7 @@ function tplSetup() {
     + '<div class="card-label">Cuántos somos</div>'
     + '<div class="count-selector">'+countBtns+'</div>'
     + modeSelector(n)
+    + picaScoringSelector(n)
     + '<div class="mode-hint">'+modeHint(n)+'</div>'
     + '</div>'
     + '<div class="card">'
@@ -993,7 +1009,9 @@ function tplDuels() {
   return '<div class="card animate">'
     + '<div class="card-label">'+suit('espada',14,'#e8705f')+' Mano pica pica</div>'
     + '<div class="phase-note">'+(isPicaTeams()
-        ? 'Cada uno juega contra el que tiene enfrente y lo que saca suma para su equipo.'
+        ? (S.picaScoring === 'diferencia'
+            ? 'Cada uno juega contra el que tiene enfrente. Se suma lo de cada equipo y anota sólo el que hizo más, por la diferencia.'
+            : 'Cada uno juega contra el que tiene enfrente y lo que saca suma para su equipo.')
         : 'Cada uno juega contra el que tiene enfrente y suma lo suyo.')+'</div>'
     + rest
     + rows
@@ -1260,6 +1278,7 @@ function bind() {
   bindTournament();
   [2,3,4,5,6,7].forEach(function(c){ on('cnt-'+c, function(){ setNumPlayers(c); }); });
   ['equipos','rotativo','pica'].forEach(function(m){ on('mode-'+m, function(){ setMode(m); }); });
+  ['suma','diferencia'].forEach(function(v){ on('pscore-'+v, function(){ setPicaScoring(v); }); });
   if (isIndividual() && restCount()>0) {
     for (var i=0;i<S.numPlayers;i++) {
       (function(idx){ on('sit-'+idx, function(){ setSittingOut(idx); }); })(i);
@@ -1313,6 +1332,11 @@ function setNumPlayers(n) {
   var ms = modesFor(n);
   var mode = ms.indexOf(S.mode) >= 0 ? S.mode : ms[0];
   S = Object.assign({}, S, { numPlayers:n, playerNames:cur, mode:mode });
+  render();
+}
+function setPicaScoring(v) {
+  collectCasualSetup();
+  S = Object.assign({}, S, { picaScoring:v });
   render();
 }
 function setMode(m) {
@@ -1415,6 +1439,10 @@ function submitPicaRound() {
   if (isPicaTeams()) {
     var sum = function(m){ return m.reduce(function(t,i){ return t+(gain[i]||0); }, 0); };
     var pA = sum(S.teamAMembers), pB = sum(S.teamBMembers);
+    if (S.picaScoring === 'diferencia') {
+      var d = pA - pB;
+      pA = Math.max(0, d); pB = Math.max(0, -d);
+    }
     finishTeamRound(pA, pB, S.history.concat([{ round:S.round, kind:'pica', ptsA:pA, ptsB:pB,
       duels:duels.map(function(d){ return d.slice(); }),
       pts:S.players.map(function(_,i){ return gain[i]||0; }) }]));
