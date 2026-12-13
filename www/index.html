@@ -586,7 +586,7 @@ var DEFAULT_STATE = {
   mode:'equipos', picaSplit:0, swapSel:null,
   /* handKind: qué se juega esta mano — 'comun' (3 vs 3) o 'pica' (duelos).
      picaPts: puntos de la mano pica pica, uno por jugador. */
-  handKind:'comun', picaPts:[],
+  handKind:'comun', picaPts:[], picaTeamsV2:true,
   /* torneos (ver la sección TORNEO): pestaña del inicio, borrador del armado,
      el torneo, el cruce abierto en el tanteador, el cruce con el formulario de
      resultado abierto, y la config de partida suelta que se guarda mientras se
@@ -615,6 +615,18 @@ function loadState() {
     /* partidas guardadas antes de que existiera el modo explícito: el modo se
        deducía de la paridad, así que lo reconstruimos igual y no se pierde nada */
     if (!saved.mode) saved.mode = defaultModeFor(saved.numPlayers || DEFAULT_STATE.numPlayers);
+    /* el pica pica de 6 antes rotaba los equipos y anotaba por jugador; ahora
+       los equipos son fijos. Una partida que quedó a medias con la versión
+       vieja se pasa a equipos fijos (los del armado) con el mejor puntaje de
+       cada lado. El historial viejo no tiene equipos fijos, así que no sigue. */
+    if (saved.mode==='pica' && saved.numPlayers===6 && saved.screen!=='setup' && !saved.picaTeamsV2) {
+      var ps = saved.players || [], best = function(a,b){
+        var m = 0; for (var k=a;k<b;k++) m = Math.max(m, (ps[k]&&ps[k].score)||0); return m; };
+      saved.teamAMembers = [0,1,2]; saved.teamBMembers = [3,4,5];
+      saved.teamScores = [best(0,3), best(3,6)];
+      saved.history = []; saved.picaPts = [];
+    }
+    saved.picaTeamsV2 = true;
     /* merge over defaults so new fields added in future versions never break a
        game saved by an older build */
     return Object.assign({}, DEFAULT_STATE, saved);
@@ -642,9 +654,11 @@ var CANTOS = [
 
 /* ── MODE ── */
 /* El modo ya no se deduce de la paridad: se elige. Estas dos preguntas son
-   distintas y hay que hacerlas por separado — en pica pica de 6 el puntaje es
-   individual PERO no descansa nadie. */
-function isIndividual() { return S.mode !== 'equipos'; }
+   distintas y hay que hacerlas por separado — en pica pica de 7 el puntaje es
+   individual y descansa uno; en pica pica de 6 no descansa nadie y se juega
+   con equipos fijos, así que el puntaje es por equipo. */
+function isPicaTeams()  { return S.mode === 'pica' && S.numPlayers === 6; }
+function isIndividual() { return S.mode !== 'equipos' && !isPicaTeams(); }
 function restCount()    { return S.mode === 'equipos' ? 0 : (S.numPlayers % 2); }
 
 function defaultModeFor(n) { return n % 2 === 1 ? 'rotativo' : 'equipos'; }
@@ -661,8 +675,12 @@ function modeLabel(m) {
   return '3 vs 3';
 }
 function modeHint(n) {
+  if (S.mode === 'pica' && n === 6) {
+    return 'Pica pica · 3 contra 3 con equipos fijos · desde que un equipo llega a '+PICA_FROM
+      + ' se alterna con manos pica pica (duelos contra el de enfrente, que suman para el equipo) · puntaje por equipo';
+  }
   if (S.mode === 'pica') {
-    return 'Pica pica · 3 vs 3 con equipos que rotan' + (n===7 ? ' y uno que descansa' : '')
+    return 'Pica pica · 3 vs 3 con equipos que rotan y uno que descansa'
       + ' · desde que alguien llega a '+PICA_FROM+' se alterna con manos pica pica (duelos contra el de enfrente) · puntaje individual';
   }
   if (n===2) return 'Mano a mano · 1 contra 1 · puntaje por equipo';
@@ -695,9 +713,15 @@ function computeTeamsPica(sittingOut, splitIdx) {
   var pick = function(k){ return pool[k]; };
   return { teamA:s[0].map(pick), teamB:s[1].map(pick) };
 }
+/* Puntajes que miran el umbral del pica pica: los de cada equipo en el pica
+   pica de 6 (equipos fijos), los de cada jugador en el de 7. */
+function picaScores() {
+  if (isPicaTeams()) return S.teamScores.slice();
+  return S.players.map(function(p){ return p.score; });
+}
 /* ¿Ya hay alguien en PICA_FROM? A partir de ahí empiezan a alternar las manos. */
 function picaStarted() {
-  return S.mode==='pica' && S.players.some(function(p){ return p.score >= PICA_FROM; });
+  return S.mode==='pica' && picaScores().some(function(s){ return s >= PICA_FROM; });
 }
 function isPicaHand() { return S.mode==='pica' && S.handKind==='pica'; }
 /* Después de que alguien llega a PICA_FROM todavía se juega una mano común, y
@@ -707,13 +731,17 @@ function nextHandKind(scoresAfter) {
   if (!scoresAfter.some(function(s){ return s >= PICA_FROM; })) return 'comun';
   /* S todavía tiene el puntaje previo a esta mano: si el umbral se cruzó recién
      ahora, la que viene es la común y el pica pica arranca en la de después */
-  var yaEstaba = S.players.some(function(p){ return p.score >= PICA_FROM; });
+  var yaEstaba = picaScores().some(function(s){ return s >= PICA_FROM; });
   if (!yaEstaba) return 'comun';
   return S.handKind==='comun' ? 'pica' : 'comun';
 }
 /* Cada uno contra el de enfrente: partimos la mesa al medio y enfrentamos al
-   que está a media vuelta. Con 7 el que descansa sale del círculo. */
+   que está a media vuelta. Con 7 el que descansa sale del círculo. Con 6 los
+   equipos son fijos y cada uno se enfrenta con su par del otro equipo. */
 function computeDuels(sittingOut) {
+  if (isPicaTeams()) {
+    return S.teamAMembers.map(function(a,k){ return [a, S.teamBMembers[k]]; });
+  }
   var pool = [];
   for (var i=0;i<S.numPlayers;i++) if (i !== sittingOut) pool.push(i);
   var half = pool.length/2, d = [];
@@ -906,6 +934,7 @@ function tplGame() {
     + teamsSection
     + '<div class="card animate">'
     + '<div class="card-label">Anotar la mano</div>'
+    + (isPicaTeams() ? picaPhaseNote() : '')
     + '<div class="score-entry">'
     + '<div class="score-col">'
     + '<div class="se-label se-a'+(inTMatch()?' se-t':'')+'">'+entryLabel('a')+'</div>'
@@ -960,7 +989,9 @@ function tplDuels() {
     : '';
   return '<div class="card animate">'
     + '<div class="card-label">'+suit('espada',14,'#e8705f')+' Mano pica pica</div>'
-    + '<div class="phase-note">Cada uno juega contra el que tiene enfrente y suma lo suyo.</div>'
+    + '<div class="phase-note">'+(isPicaTeams()
+        ? 'Cada uno juega contra el que tiene enfrente y lo que saca suma para su equipo.'
+        : 'Cada uno juega contra el que tiene enfrente y suma lo suyo.')+'</div>'
     + rest
     + rows
     + '</div>';
@@ -1040,6 +1071,14 @@ function tplScoreboardRotating() {
   return '<div class="card animate"><div class="card-label">'+suit('oro',14,'#e3b341')+' El tanteador</div>'+rows+'</div>';
 }
 
+/* En pica pica conviene ver en qué fase está la partida: si el pica pica
+   todavía no arrancó, o si la próxima mano ya es de duelos. */
+function picaPhaseNote() {
+  return picaStarted()
+    ? '<div class="phase-note">Mano común. La que viene es pica pica.</div>'
+    : '<div class="phase-note">Manos comunes hasta que '+(isPicaTeams() ? 'un equipo' : 'alguien')
+      + ' llegue a '+PICA_FROM+'.</div>';
+}
 function tplTeamsRotating() {
   var pica = S.mode === 'pica';
   /* en pica pica las cartas son tocables: tocás uno de cada equipo y se
@@ -1066,14 +1105,7 @@ function tplTeamsRotating() {
       + '</div></div>'
     : '';
 
-  /* en pica pica conviene ver en qué fase está la partida: si el pica pica
-     todavía no arrancó, o si la próxima mano ya es de duelos */
-  var phase = '';
-  if (pica) {
-    phase = picaStarted()
-      ? '<div class="phase-note">Mano común. La que viene es pica pica.</div>'
-      : '<div class="phase-note">Manos comunes hasta que alguien llegue a '+PICA_FROM+'.</div>';
-  }
+  var phase = pica ? picaPhaseNote() : '';
 
   return restCard
     + '<div class="card animate">'
@@ -1118,7 +1150,7 @@ function tplHistory() {
   } else {
     var trs = S.history.map(function(h){
       var winA=h.ptsA>h.ptsB, winB=h.ptsB>h.ptsA;
-      return '<tr><td>'+h.round+'ª</td>'
+      return '<tr><td>'+h.round+'ª'+(h.kind==='pica'?' ✦':'')+'</td>'
         + '<td class="'+(winA?'td-win':'')+'">'+h.ptsA+'</td>'
         + '<td class="'+(winB?'td-win':'')+'">'+h.ptsB+'</td></tr>';
     }).join('');
@@ -1230,7 +1262,7 @@ function bind() {
       (function(idx){ on('sit-'+idx, function(){ setSittingOut(idx); }); })(i);
     }
   }
-  if (S.mode==='pica' && !isPicaHand()) {
+  if (S.mode==='pica' && isIndividual() && !isPicaHand()) {
     on('btn-mezclar', mezclar);
     for (var si=0; si<S.numPlayers; si++) {
       (function(idx){ on('sw-'+idx, function(){ tapSwap(idx); }); })(si);
@@ -1306,7 +1338,7 @@ function startGame() {
     S = Object.assign({}, S, {
       screen:'game', target, tMatch:null,
       players: names.map(function(name){ return {name:name,score:0}; }),
-      teamScores:[0,0], teamAMembers:mA, teamBMembers:mB,
+      teamScores:[0,0], teamAMembers:mA, teamBMembers:mB, handKind:'comun', picaPts:[],
       round:1, ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false,
     });
   }
@@ -1351,6 +1383,24 @@ function advanceIndividual(np, newHistory) {
     teamA:t.teamA, teamB:t.teamB, ptsA:'', ptsB:'' };
 }
 
+/* Cierra una mano en los modos de puntaje por equipo: suma, se fija si hubo
+   ganador y, si no, prepara la mano siguiente (común o pica pica). */
+function finishTeamRound(ptsA, ptsB, newHistory) {
+  var nts=[S.teamScores[0]+ptsA, S.teamScores[1]+ptsB];
+  if (Math.max(nts[0],nts[1])>=S.target) {
+    if (inTMatch()) { finishTMatch(nts, newHistory); return; }
+    var wi = nts[0]>=nts[1]?0:1;
+    var mem = wi===0?S.teamAMembers:S.teamBMembers;
+    var wn = 'Equipo '+(wi===0?'Oro':'Copa')+' — '+mem.map(function(i){return firstName(S.players[i].name);}).join(' + ');
+    S = Object.assign({}, S, { teamScores:nts, history:newHistory, winner:wn, round:S.round+1, screen:'winner' });
+  } else {
+    var kind = nextHandKind(nts);
+    S = Object.assign({}, S, { teamScores:nts, history:newHistory, round:S.round+1,
+      handKind:kind, picaPts:[], ptsA:'', ptsB:'' });
+  }
+  render();
+}
+
 /* Mano pica pica: cada duelo aporta los puntos de sus dos jugadores. */
 function submitPicaRound() {
   var duels = computeDuels(restCount()>0 ? S.sittingOut : -1);
@@ -1358,6 +1408,15 @@ function submitPicaRound() {
   duels.forEach(function(d){
     d.forEach(function(i){ gain[i] = Math.max(0, parseInt(val('dp-'+i))||0); });
   });
+  /* pica pica de 6: equipos fijos, lo de cada duelo va al equipo del jugador */
+  if (isPicaTeams()) {
+    var sum = function(m){ return m.reduce(function(t,i){ return t+(gain[i]||0); }, 0); };
+    var pA = sum(S.teamAMembers), pB = sum(S.teamBMembers);
+    finishTeamRound(pA, pB, S.history.concat([{ round:S.round, kind:'pica', ptsA:pA, ptsB:pB,
+      duels:duels.map(function(d){ return d.slice(); }),
+      pts:S.players.map(function(_,i){ return gain[i]||0; }) }]));
+    return;
+  }
   var np = S.players.map(function(p,i){ return { name:p.name, score:p.score+(gain[i]||0) }; });
   var newHistory = S.history.concat([{ round:S.round, kind:'pica',
     sittingOut:restCount()>0 ? S.sittingOut : -1,
@@ -1395,16 +1454,8 @@ function submitRound() {
       S = Object.assign({}, S, advanceIndividual(np, newHistory));
     }
   } else {
-    var nts=[S.teamScores[0]+ptsA, S.teamScores[1]+ptsB];
-    if (Math.max(nts[0],nts[1])>=S.target) {
-      if (inTMatch()) { finishTMatch(nts, newHistory); return; }
-      var wi = nts[0]>=nts[1]?0:1;
-      var mem = wi===0?S.teamAMembers:S.teamBMembers;
-      var wn = 'Equipo '+(wi===0?'Oro':'Copa')+' — '+mem.map(function(i){return firstName(S.players[i].name);}).join(' + ');
-      S = Object.assign({}, S, { teamScores:nts, history:newHistory, winner:wn, round:S.round+1, screen:'winner' });
-    } else {
-      S = Object.assign({}, S, { teamScores:nts, history:newHistory, round:S.round+1, ptsA:'', ptsB:'' });
-    }
+    finishTeamRound(ptsA, ptsB, newHistory);
+    return;
   }
   render();
 }
@@ -1415,6 +1466,7 @@ function goToMenu() {
   S = Object.assign({}, S, {
     screen:'setup', winner:null, round:1, ptsA:'', ptsB:'', history:[], showHist:false, showCantos:false,
     players: S.players.map(function(p){ return {name:p.name,score:0}; }), teamScores:[0,0],
+    handKind:'comun', picaPts:[],
   });
   render();
 }
@@ -1430,7 +1482,8 @@ function playAgain() {
   } else {
     S = Object.assign({}, S, { screen:'setup',
       players:S.players.map(function(p){return {name:p.name,score:0};}),
-      teamScores:[0,0], round:1, ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false });
+      teamScores:[0,0], handKind:'comun', picaPts:[],
+      round:1, ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false });
   }
   render();
 }
