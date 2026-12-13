@@ -737,10 +737,13 @@ function nextHandKind(scoresAfter) {
 }
 /* Cada uno contra el de enfrente: partimos la mesa al medio y enfrentamos al
    que está a media vuelta. Con 7 el que descansa sale del círculo. Con 6 los
-   equipos son fijos y cada uno se enfrenta con su par del otro equipo. */
+   equipos son fijos y se sientan alternados (Oro1, Copa1, Oro2, Copa2, Oro3,
+   Copa3): el de enfrente del Oro k está a tres lugares, que es el Copa k+1
+   (el Copa k es el que tiene a la derecha). */
 function computeDuels(sittingOut) {
   if (isPicaTeams()) {
-    return S.teamAMembers.map(function(a,k){ return [a, S.teamBMembers[k]]; });
+    var B = S.teamBMembers, n = B.length;
+    return S.teamAMembers.map(function(a,k){ return [a, B[(k+1)%n]]; });
   }
   var pool = [];
   for (var i=0;i<S.numPlayers;i++) if (i !== sittingOut) pool.push(i);
