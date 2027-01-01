@@ -1135,7 +1135,7 @@ function tplSetup() {
       ? '<div class="card-label" style="margin-top:22px">Reparte primero</div>'
         + dealerChips(dealerFor(n, 1).dealer, 'ds-')
         + '<div class="swap-hint" style="margin:10px 0 0">Después gira hacia la derecha. Corta el de la izquierda del que reparte.</div>'
-      : '<div class="swap-hint" style="margin:16px 0 0">El descanso pasa al de la izquierda en cada mano. Reparte el de la izquierda del que descansa, y corta el de la izquierda del que reparte.</div>')
+      : '<div class="swap-hint" style="margin:16px 0 0">El descanso pasa al de la derecha en cada mano, como la ronda. Reparte el de la izquierda del que descansa, y corta el de la izquierda del que reparte.</div>')
     + '</div>'
     + '<div class="card">'
     + '<div class="card-label">Puntos para ganar</div>'
@@ -1747,8 +1747,8 @@ function setSittingOut(idx) {
 /* Prepara la mano siguiente en los modos de puntaje individual: rota el
    descanso, rearma los equipos y decide si la próxima es común o pica pica. */
 function advanceIndividual(np, newHistory) {
-  /* el descanso pasa al de la izquierda, que es la silla anterior */
-  var ns = restCount()>0 ? (S.sittingOut-1+S.numPlayers)%S.numPlayers : -1;
+  /* el descanso gira como la ronda: pasa al de la derecha, la silla siguiente */
+  var ns = restCount()>0 ? (S.sittingOut+1)%S.numPlayers : -1;
   var kind = nextHandKind(newHistory);
   var t = computeTeams(ns);
   return { players:np, history:newHistory, round:S.round+1, handKind:kind,
