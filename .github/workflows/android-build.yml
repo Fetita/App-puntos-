@@ -4,18 +4,10 @@ name: Build Android
 #  - Always: a debug APK you can install on a phone to test.
 #  - If signing secrets are configured: a signed .aab ready for Google Play.
 #
-# Run it from the GitHub "Actions" tab (Run workflow) or on every push to the main branch.
+# Run it from the GitHub "Actions" tab (Run workflow).
 
+# Sólo a mano: la app se publica como web (ver pages.yml).
 on:
-  push:
-    branches: [claude/multiplayer-scoring-game-Oj11B]
-    paths:
-      - 'www/**'
-      - 'android/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.json'
-      - '.github/workflows/android-build.yml'
   workflow_dispatch:
 
 jobs:

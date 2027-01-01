@@ -1,7 +1,7 @@
 # Build Android in the cloud (no Android Studio needed)
 
 The workflow `.github/workflows/android-build.yml` builds the app on GitHub's
-servers. It runs on every push to this branch and can be triggered manually from
+servers. It only runs when triggered manually from
 the **Actions** tab → *Build Android* → **Run workflow**.
 
 ## What you get
@@ -67,7 +67,7 @@ the update.
 # Build iOS in the cloud (no Mac needed)
 
 The workflow `.github/workflows/ios-build.yml` builds the iOS app on a GitHub
-macOS runner. It runs on every push to the main branch that touches the app, and manually from
+macOS runner. It only runs when triggered manually from
 **Actions → Build iOS → Run workflow**.
 
 > macOS runners count 10× against the free Actions minutes of private repos.
