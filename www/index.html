@@ -202,6 +202,33 @@
     }
     .td-a { color:var(--gold); } .td-b { color:var(--red-l); }
 
+    /* mesa vista de arriba, con cada uno en su lugar */
+    .mesa { position:relative; width:100%; max-width:340px; height:270px; margin:0 auto 4px; }
+    .mesa.mesa-2 { height:220px; }
+    .mesa-tabla {
+      position:absolute; left:25%; right:25%; top:27%; bottom:27%; border-radius:50%;
+      background:radial-gradient(circle at 50% 35%,#1b7a5a,#0d4a35);
+      border:7px solid var(--wood); box-shadow:0 0 0 1px var(--gold-d), 0 8px 18px rgba(0,0,0,.4);
+    }
+    .mesa svg.mesa-duelos { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+    .mesa-duelos line { stroke:var(--gold-l); stroke-width:1.5; stroke-dasharray:5 5; opacity:.65; }
+    .mesa-seat {
+      position:absolute; transform:translate(-50%,-50%); width:84px; padding:0;
+      display:flex; flex-direction:column; align-items:center; gap:4px;
+      background:transparent; border:none; color:var(--cream); cursor:pointer; -webkit-appearance:none;
+      font-family:Georgia,serif; font-size:12px; font-weight:700;
+    }
+    div.mesa-seat { cursor:default; }
+    .mesa-seat .avatar { width:38px; height:38px; font-size:16px; }
+    .mesa-seat.ms-a .avatar { outline:3px solid var(--gold); outline-offset:2px; }
+    .mesa-seat.ms-b .avatar { outline:3px solid var(--red); outline-offset:2px; }
+    .mesa-seat.ms-a { color:var(--gold-l); } .mesa-seat.ms-b { color:var(--red-l); }
+    .mesa-seat.ms-rest .avatar { opacity:.45; }
+    .mesa-name { max-width:100%; line-height:1.2; padding:1px 6px; border-radius:8px; background:rgba(3,28,19,.75);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .mesa-note { text-align:center; font-size:12px; color:var(--cream-d); font-style:italic;
+      line-height:1.5; margin-bottom:16px; }
+
     .target-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
     .target-row label { font-size:16px; color:var(--cream); }
     .target-row .field { width:90px; text-align:center; font-family:Georgia,serif; font-size:20px; font-weight:700; }
@@ -856,6 +883,81 @@ function picaScoringSelector(n) {
       + o[1] + '</button>';
   }).join('') + '</div>';
 }
+/* ── MESA ──
+   Dibujo de la mesa vista de arriba. `seats` va en el orden en que se sientan,
+   arrancando abajo y siguiendo hacia la derecha de cada uno (como se reparte):
+   { av, name, team:'a'|'b'|null, rest, i } — con `i` el lugar se puede tocar
+   para escribir el nombre de ese jugador. `duels` une a los enfrentados. */
+function tplMesa(seats, duels) {
+  var n = seats.length;
+  function pos(k) {
+    var t = 2*Math.PI*k/n;
+    return { x:50+37*Math.sin(t), y:50+38*Math.cos(t) };
+  }
+  var lines = (duels||[]).map(function(d){
+    var p = pos(d[0]), r = pos(d[1]);
+    return '<line x1="'+p.x+'%" y1="'+p.y+'%" x2="'+r.x+'%" y2="'+r.y+'%"/>';
+  }).join('');
+  return '<div class="mesa'+(n===2?' mesa-2':'')+'">'
+    + '<div class="mesa-tabla"></div>'
+    + (lines ? '<svg class="mesa-duelos" aria-hidden="true">'+lines+'</svg>' : '')
+    + seats.map(function(s, k){
+        var p = pos(k), tap = s.i !== undefined, tag = tap ? 'button' : 'div';
+        return '<'+tag+' class="mesa-seat'+(s.team?' ms-'+s.team:'')+(s.rest?' ms-rest':'')+'"'
+          + (tap ? ' id="seat-'+s.i+'"' : '')
+          + ' style="left:'+p.x.toFixed(2)+'%;top:'+p.y.toFixed(2)+'%">'
+          + '<em class="avatar c'+s.color+'">'+esc(s.av)+'</em>'
+          + '<span class="mesa-name">'+esc(s.name)+'</span>'
+          + '</'+tag+'>';
+      }).join('')
+    + '</div>';
+}
+/* Equipos intercalados: Oro 1, Copa 1, Oro 2, Copa 2... */
+function teamSeatOrder(n) {
+  var out = [], half = n/2;
+  for (var k=0;k<half;k++) out.push(k, half+k);
+  return out;
+}
+function seatName(i) { return firstName((S.playerNames[i]||'').trim()) || 'Jugador '+(i+1); }
+/* La mesa de la partida que se está armando */
+function tplSetupMesa(n) {
+  var teams = !isIndividual(), rest = restCount()>0 ? n-1 : -1, order = [], k;
+  if (teams) order = teamSeatOrder(n);
+  else for (k=0;k<n;k++) order.push(k);
+  var seats = order.map(function(i){
+    return { i:i, color:i, av:initial(S.playerNames[i], i+1), name:seatName(i),
+      team: teams ? (i<n/2 ? 'a' : 'b') : null, rest: i===rest };
+  });
+  /* sin el que descansa, el de enfrente está a media vuelta (ver computeDuels) */
+  var duels = [];
+  if (S.mode==='pica') for (k=0;k<3;k++) duels.push([k, k+3]);
+  var note = teams
+    ? (n===2 ? 'Uno frente al otro.' : 'Los equipos se sientan intercalados.')
+    : 'Siéntense en este orden. En la primera mano descansa <span id="mesa-rest">'+esc(seatName(rest))+'</span>.';
+  if (duels.length) note += ' Las líneas unen a los que se enfrentan en el pica pica'+(teams ? '.' : ' (cambian según quién descansa).');
+  return tplMesa(seats, duels) + '<div class="mesa-note">'+note+'</div>';
+}
+/* La mesa de un partido de torneo: sin nombres, porque los equipos cambian */
+function tplTMesa(k) {
+  var seats = teamSeatOrder(2*k).map(function(i){
+    var a = i<k;
+    return { color: a?0:1, av:String(i%k+1), name: a?'Oro':'Copa', team: a?'a':'b' };
+  });
+  return '<div style="height:12px"></div>' + tplMesa(seats)
+    + '<div class="mesa-note" style="margin-bottom:0">En cada partido los dos equipos se sientan intercalados.</div>';
+}
+/* Mientras se escribe un nombre, actualiza su ficha y su lugar en la mesa sin
+   volver a dibujar todo (se perdería el foco) */
+function updateSeat(i, value) {
+  S.playerNames[i] = value;
+  var ini = initial(value, i+1), seat = q('seat-'+i), row = q('pn'+i).parentNode;
+  row.querySelector('.avatar').textContent = ini;
+  seat.querySelector('.avatar').textContent = ini;
+  seat.querySelector('.mesa-name').textContent = seatName(i);
+  if (restCount()>0 && i===S.numPlayers-1) q('mesa-rest').textContent = seatName(i);
+  saveState();
+}
+
 /* Logo + pestañas Partida | Torneo. La pestaña Partida es el armado de siempre;
    la de Torneo está en la sección TORNEO. */
 function tplSetupHead() {
@@ -909,7 +1011,8 @@ function tplSetup() {
     + '<div class="mode-hint">'+modeHint(n)+'</div>'
     + '</div>'
     + '<div class="card">'
-    + '<div class="card-label">Jugadores</div>'
+    + '<div class="card-label">'+(isIndividual() ? 'Jugadores' : 'Equipos')+'</div>'
+    + tplSetupMesa(n)
     + rows
     + '</div>'
     + '<div class="card">'
@@ -1293,6 +1396,14 @@ function bind() {
   on('btn-hist',  function(){ S.showHist=!S.showHist; render(); });
   bindTournament();
   [2,3,4,5,6,7].forEach(function(c){ on('cnt-'+c, function(){ setNumPlayers(c); }); });
+  if (S.screen==='setup' && S.home!=='torneo') {
+    for (var pi=0; pi<S.numPlayers; pi++) {
+      (function(idx){
+        on('seat-'+idx, function(){ q('pn'+idx).focus(); });
+        q('pn'+idx).addEventListener('input', function(e){ updateSeat(idx, e.target.value); });
+      })(pi);
+    }
+  }
   ['equipos','rotativo','pica'].forEach(function(m){ on('mode-'+m, function(){ setMode(m); }); });
   ['suma','diferencia'].forEach(function(v){ on('pscore-'+v, function(){ setPicaScoring(v); }); });
   /* el aviso del pica pica nombra el puntaje donde termina, que depende de a
@@ -1859,6 +1970,7 @@ function tplTSetup() {
     + sizeSel
     + '<div class="mode-hint">'+(k===2 ? 'Parejas · cada partido es 2 contra 2' : 'Tríos · cada partido es 3 contra 3')
     + ' · truco de siempre, con malas y buenas</div>'
+    + tplTMesa(k)
     + '</div>'
     + '<div class="card">'
     + '<div class="card-label">Tipo de torneo</div>'

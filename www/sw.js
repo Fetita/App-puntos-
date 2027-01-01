@@ -1,7 +1,10 @@
 /* Anotador de Truco — service worker
-   Cache-first for the app shell so it works fully offline. Bump CACHE on every
-   release so clients pick up the new files. */
-var CACHE = 'truco-v6';
+   The page itself is network-first (falling back to the cache when offline or
+   slow), so a release always reaches installed clients. Everything else is
+   cache-first. Bump CACHE on every release anyway: it refreshes the icons and
+   the offline copy. */
+var CACHE = 'truco-v7';
+var NET_TIMEOUT = 3000;
 var ASSETS = [
   '.',
   'index.html',
@@ -13,7 +16,11 @@ var ASSETS = [
 
 self.addEventListener('install', function (e) {
   e.waitUntil(
-    caches.open(CACHE).then(function (c) { return c.addAll(ASSETS); })
+    caches.open(CACHE)
+      .then(function (c) {
+        /* reload: never fill the new cache from the browser's HTTP cache */
+        return c.addAll(ASSETS.map(function (a) { return new Request(a, { cache: 'reload' }); }));
+      })
       .then(function () { return self.skipWaiting(); })
   );
 });
@@ -28,16 +35,30 @@ self.addEventListener('activate', function (e) {
   );
 });
 
+/* Latest page from the network; the cached one if it fails or takes too long */
+function freshPage(req) {
+  return caches.match('index.html').then(function (cached) {
+    /* no-cache: revalidate instead of trusting the browser's HTTP cache */
+    var net = fetch(req.url, { cache: 'no-cache' }).then(function (res) {
+      if (!res.ok) return cached || res;
+      var copy = res.clone();
+      return caches.open(CACHE)
+        .then(function (c) { return c.put('index.html', copy); })
+        .catch(function () {})
+        .then(function () { return res; });
+    });
+    if (!cached) return net;
+    var slow = new Promise(function (ok) {
+      setTimeout(function () { ok(cached); }, NET_TIMEOUT);
+    });
+    return Promise.race([net.catch(function () { return cached; }), slow]);
+  });
+}
+
 self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET') return;
+  if (e.request.mode === 'navigate') { e.respondWith(freshPage(e.request)); return; }
   e.respondWith(
-    caches.match(e.request).then(function (hit) {
-      return hit || fetch(e.request).then(function (res) {
-        return res;
-      }).catch(function () {
-        /* offline and not cached — fall back to the app shell for navigations */
-        if (e.request.mode === 'navigate') return caches.match('index.html');
-      });
-    })
+    caches.match(e.request).then(function (hit) { return hit || fetch(e.request); })
   );
 });
