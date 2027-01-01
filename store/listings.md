@@ -28,7 +28,7 @@ El Anotador de Truco es el tanteador más lindo y más fácil de usar: fósforos
 • Clásico 2 vs 2
 • 3 vs 3
 • Modos rotativos para 3, 5 y 7: las parejas cambian cada mano y uno descansa, con puntaje individual.
-• Pica pica para 6 y 7: se juega 3 vs 3 con equipos que rotan y, cuando alguien llega a 5, se alterna con manos pica pica en las que cada uno se enfrenta al de enfrente. Puntaje individual.
+• Pica pica para 6 y 7: se juega 3 vs 3 y, cuando alguien llega a 5, se alterna con manos pica pica en las que cada uno se enfrenta al de enfrente. De a 6 el puntaje es por equipo; de a 7, individual.
 
 ★ TORNEOS
 • De parejas (2 vs 2) o de tríos (3 vs 3).
@@ -98,7 +98,7 @@ DE 2 A 7 JUGADORES
 - Clásico 2 vs 2
 - 3 vs 3
 - Modos rotativos para 3, 5 y 7: las parejas cambian cada mano y uno descansa, con puntaje individual.
-- Pica pica para 6 y 7: se juega 3 vs 3 con equipos que rotan y, cuando alguien llega a 5, se alterna con manos pica pica en las que cada uno se enfrenta al de enfrente. Puntaje individual.
+- Pica pica para 6 y 7: se juega 3 vs 3 y, cuando alguien llega a 5, se alterna con manos pica pica en las que cada uno se enfrenta al de enfrente. De a 6 el puntaje es por equipo; de a 7, individual.
 
 TORNEOS
 - De parejas (2 vs 2) o de tríos (3 vs 3).
@@ -155,7 +155,7 @@ Para "Novedades de esta versión" en Play (≤ 500 caracteres) y "What's New" en
 ```
 Keep score of your truco games the way it's done at the table — chalk tallies, "malas" and "buenas", with envido and truco one tap away.
 
-- 2 to 7 players: 1v1, 2v2, 3v3, rotating modes (3/5/7) where pairs change each hand, plus "pica pica" for 6 and 7: once someone reaches 5, hands alternate between 3v3 and head-to-head duels. Individual scoring.
+- 2 to 7 players: 1v1, 2v2, 3v3, rotating modes (3/5/7) where pairs change each hand, plus "pica pica" for 6 and 7: once someone reaches 5, hands alternate between 3v3 and head-to-head duels. Team scoring with 6, individual with 7.
 - Tournaments for pairs (2v2) or trios (3v3): single elimination with a random draw, or round robin with a standings table and an optional final. Pause and resume matches, or enter results from other tables.
 - Classic chalk-tally scoreboard, malas/buenas split.
 - Quick +1/+2/+3 buttons and a full envido & truco call panel.
