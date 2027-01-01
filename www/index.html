@@ -603,10 +603,43 @@
     .t-champ-name { font-family:Georgia,serif; font-size:22px; font-weight:700; color:var(--cream); }
     .final-sub { display:block; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
       font-size:12px; font-weight:400; color:var(--cream-d); margin-top:2px; }
+
+    /* ── TABLA GENERAL ── */
+    .still .animate { animation:none; }   /* al redibujar el armado no vuelve a entrar */
+    .home-tabs .mode-btn { white-space:nowrap; }
+    .st-table th, .st-table td { padding:9px 3px; font-size:14px; }
+    .st-table .t-st-name { text-align:left; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .st-sort { background:none; border:none; color:var(--cream-d); font:inherit; padding:4px 2px; cursor:pointer; -webkit-appearance:none; }
+    .st-sort.st-on { color:var(--gold-l); }
+    .st-empty { text-align:center; color:var(--cream-d); font-style:italic; line-height:1.6; padding:10px 0; font-size:14px; }
+    .st-game { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid var(--line); }
+    .st-g-txt { flex:1; min-width:0; font-size:13px; line-height:1.4; }
+    .st-g-txt b { color:var(--gold-l); font-family:Georgia,serif; font-size:14px; }
+    .st-g-txt span { display:block; color:var(--cream-d); }
+    .st-g-txt .st-date { font-size:11px; opacity:.75; }
+    .st-g-pts { font-family:Georgia,serif; font-size:17px; font-weight:700; white-space:nowrap; }
+    .st-del, .sh-x { background:none; border:none; color:var(--cream-d); font-size:15px; padding:8px; cursor:pointer; -webkit-appearance:none; }
+    .seat-pick { text-align:left; cursor:pointer; font-family:inherit; display:flex; align-items:center; gap:8px; min-width:0; }
+    .seat-pick span { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .seat-pick .sp-empty { color:rgba(244,234,210,.5); }
+    .seat-pick small { font-size:11px; color:var(--cream-d); }
+    #sheet { position:relative; z-index:10; }
+    .sh-back { position:fixed; inset:0; background:rgba(0,0,0,.6); }
+    .sh-panel { position:fixed; left:0; right:0; bottom:0; max-width:480px; margin:0 auto; max-height:85vh; overflow-y:auto;
+      background:var(--felt-d); border-top:2px solid var(--gold-d); border-radius:18px 18px 0 0;
+      padding:14px 16px calc(20px + env(safe-area-inset-bottom)); box-shadow:0 -8px 30px rgba(0,0,0,.5); }
+    .sh-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;
+      font-family:Georgia,serif; font-size:17px; font-weight:700; color:var(--gold-l); }
+    .sh-list { margin-bottom:14px; max-height:42vh; overflow-y:auto; }
+    .sh-list .sh-seated { opacity:.55; }
+    .sh-list small { font-size:10px; font-weight:400; }
+    .sh-row { display:flex; gap:8px; margin-top:10px; }
+    .sh-row .m-btn { padding:13px 8px; }
   </style>
 </head>
 <body>
 <div id="app"></div>
+<div id="sheet"></div>
 <script>
 /* ── SUIT ICONS (naipe español) ── */
 function suit(name, size, color) {
@@ -647,6 +680,10 @@ var DEFAULT_STATE = {
      de a pares. De ahí gira hacia la derecha una silla por mano.
      showDealerPick: si está abierto el selector para cambiar quién reparte. */
   dealerStart:0, showDealerPick:false,
+  /* playerIds: el jugador guardado de cada lugar (null = invitado o vacío), a la
+     par de playerNames. gameId y gamePlayers: con qué id se anota la partida en
+     la tabla general y quién era cada uno al empezar. */
+  playerIds:[], gameId:null, gamePlayers:[], statSort:'pg', allGames:false,
   /* torneos (ver la sección TORNEO): pestaña del inicio, borrador del armado,
      el torneo, el cruce abierto en el tanteador, el cruce con el formulario de
      resultado abierto, y la config de partida suelta que se guarda mientras se
@@ -815,11 +852,12 @@ function scoresWith(history) {
   var was = sumHistory(S.history), will = sumHistory(history);
   return cur.map(function(v,i){ return v - was[i] + will[i]; });
 }
-/* Quién ganó con este puntaje, o null si nadie llegó todavía */
+/* Quién ganó con este puntaje, o null si nadie llegó todavía. En los rotativos
+   dos compañeros pueden llegar juntos con los mismos tantos: ganan los dos. */
 function playerWinner(np) {
-  var wp = np.filter(function(p){ return p.score>=S.target; })
-             .sort(function(a,b){ return b.score-a.score; })[0];
-  return wp ? wp.name : null;
+  var mx = Math.max.apply(null, np.map(function(p){ return p.score; }));
+  if (mx < S.target) return null;
+  return joinY(np.filter(function(p){ return p.score===mx; }).map(function(p){ return p.name; }));
 }
 function teamWinner(nts) {
   if (Math.max(nts[0],nts[1]) < S.target) return null;
@@ -901,6 +939,8 @@ function splitSquares() {
 var lastScreen = null, tScroll = 0;
 function render() {
   var app = document.getElementById('app');
+  recordGame();
+  app.classList.toggle('still', S.screen==='setup' && lastScreen==='setup');
   if (S.screen==='setup')      app.innerHTML = tplSetup();
   if (S.screen==='game')       app.innerHTML = tplGame();
   if (S.screen==='winner')     app.innerHTML = tplWinner();
@@ -940,7 +980,7 @@ function picaScoringSelector(n) {
    Dibujo de la mesa vista de arriba. `seats` va en el orden en que se sientan,
    arrancando abajo y siguiendo hacia la derecha de cada uno (como se reparte):
    { av, name, team:'a'|'b'|null, rest, i } — con `i` el lugar se puede tocar
-   para escribir el nombre de ese jugador. `duels` une a los enfrentados. */
+   para elegir quién se sienta. `duels` une a los enfrentados. */
 function tplMesa(seats, duels) {
   var n = seats.length;
   function pos(k) {
@@ -1063,39 +1103,29 @@ function tplTMesa(k) {
   return '<div style="height:12px"></div>' + tplMesa(seats)
     + '<div class="mesa-note" style="margin-bottom:0">En cada partido los dos equipos se sientan intercalados.</div>';
 }
-/* Mientras se escribe un nombre, actualiza su ficha y su lugar en la mesa sin
-   volver a dibujar todo (se perdería el foco) */
-function updateSeat(i, value) {
-  S.playerNames[i] = value;
-  var ini = initial(value, i+1), seat = q('seat-'+i), row = q('pn'+i).parentNode;
-  row.querySelector('.avatar').textContent = ini;
-  seat.querySelector('.avatar').textContent = ini;
-  seat.querySelector('.mesa-name').textContent = seatName(i);
-  if (restCount()>0 && i===S.numPlayers-1) q('mesa-rest').textContent = seatName(i);
-  saveState();
-}
-
-/* Logo + pestañas Partida | Torneo. La pestaña Partida es el armado de siempre;
-   la de Torneo está en la sección TORNEO. */
+/* Logo + pestañas Partida | Torneo | Tabla. La pestaña Partida es el armado de
+   siempre; las otras están en las secciones TORNEO y TABLA GENERAL. */
 function tplSetupHead() {
-  var torneo = S.home === 'torneo';
+  var torneo = S.home === 'torneo', tabla = S.home === 'tabla';
   var live = S.tournament && S.tournament.champion === null;
   return '<div class="setup animate">'
     + '<div class="watermark" style="top:40%;left:-30px">'+suit('espada',260,'#f4ead2')+'</div>'
     + '<div class="logo">'
     + '<div class="logo-suits">'+suitFan(34)+'</div>'
     + '<h1>Anotador de <span class="accent">Truco</span></h1>'
-    + '<p>'+(torneo ? 'Parejas o tríos, a eliminación o todos contra todos'
+    + '<p>'+(tabla ? 'Quién ganó más, partida por partida' : torneo ? 'Parejas o tríos, a eliminación o todos contra todos'
                     : 'El primero en hacer '+S.target+' es chico')+'</p>'
     + '</div>'
     + '<div class="home-tabs">'
-    + '<button class="mode-btn'+(torneo?'':' mode-active')+'" id="tab-partida">Partida</button>'
+    + '<button class="mode-btn'+(torneo||tabla?'':' mode-active')+'" id="tab-partida">Partida</button>'
     + '<button class="mode-btn'+(torneo?' mode-active':'')+'" id="tab-torneo">🏆 Torneo'
     + (live && !torneo ? '<span class="tab-dot"></span>' : '')+'</button>'
+    + '<button class="mode-btn'+(tabla?' mode-active':'')+'" id="tab-tabla">📊 Tabla</button>'
     + '</div>';
 }
 function tplSetup() {
   if (S.home === 'torneo') return tplSetupHead() + tplTHome() + '</div>';
+  if (S.home === 'tabla') return tplSetupHead() + tplTabla() + '</div>';
   var n = S.numPlayers;
   var countBtns = [2,3,4,5,6,7].map(function(c){
     return '<button class="count-btn'+(c===n?' count-active':'')+'" id="cnt-'+c+'">'+c+'</button>';
@@ -1105,8 +1135,11 @@ function tplSetup() {
   function row(i){
     return '<div class="player-row">'
       + '<em class="avatar c'+i+'">'+esc(initial(S.playerNames[i], i+1))+'</em>'
-      + '<input class="field" id="pn'+i+'" type="text" maxlength="18"'
-      + ' placeholder="Jugador '+(i+1)+'" value="'+esc(S.playerNames[i]||'')+'">'
+      + '<button class="field seat-pick" id="pn'+i+'">'
+      + ((S.playerNames[i]||'').trim()
+          ? '<span>'+esc(S.playerNames[i])+'</span>'+((S.playerIds||[])[i] ? '' : '<small>invitado</small>')
+          : '<span class="sp-empty">Elegí quién juega</span>')
+      + '</button>'
       + '</div>';
   }
   if (isIndividual()) {
@@ -1569,6 +1602,7 @@ function tplWinner() {
     + '<div class="card final-list" style="width:100%">'+inner+'</div>'
     + '<div style="height:18px"></div>'
     + '<button class="btn btn-gold" id="btn-again">Otra mano</button>'
+    + '<div style="height:10px"></div><button class="btn btn-outline" id="btn-wtabla">📊 Ver la tabla general</button>'
     + (S.history.length ? '<div style="height:10px"></div>'
       + '<button class="btn btn-outline" id="btn-fix-last">✎ Corregir la última mano</button>' : '')
     + '</div>';
@@ -1595,12 +1629,13 @@ function bind() {
   on('btn-menu',  goToMenu);
   on('btn-hist',  function(){ S.showHist=!S.showHist; render(); });
   bindTournament();
+  bindTabla();
   [2,3,4,5,6,7].forEach(function(c){ on('cnt-'+c, function(){ setNumPlayers(c); }); });
-  if (S.screen==='setup' && S.home!=='torneo') {
+  if (S.screen==='setup' && S.home==='partida') {
     for (var pi=0; pi<S.numPlayers; pi++) {
       (function(idx){
-        on('seat-'+idx, function(){ q('pn'+idx).focus(); });
-        q('pn'+idx).addEventListener('input', function(e){ updateSeat(idx, e.target.value); });
+        var pick = function(){ collectCasualSetup(); openSheet({ type:'seat', i:idx }); };
+        on('seat-'+idx, pick); on('pn'+idx, pick);
       })(pi);
     }
   }
@@ -1714,8 +1749,10 @@ function setMode(m) {
 }
 function startGame() {
   var n=S.numPlayers, names=[];
-  for (var i=0;i<n;i++) names.push((val('pn'+i)||'Jugador '+(i+1)).trim());
+  for (var i=0;i<n;i++) names.push((S.playerNames[i]||'').trim() || 'Jugador '+(i+1));
   var target = Math.max(5, parseInt(val('tgt'))||30);
+  S.gameId = newId(16);
+  S.gamePlayers = names.map(function(_,i){ return (S.playerIds||[])[i]||null; });
   if (isIndividual()) {
     var sit0 = restCount()>0 ? n-1 : -1;
     var t = computeTeams(sit0);
@@ -2539,15 +2576,12 @@ function setHome(tab) {
   S = Object.assign({}, S, { home:tab });
   render();
 }
-/* Lo tipeado en el armado de partida suelta (nombres y puntos) vive en los
-   inputs hasta que se arranca: lo guardamos antes de redibujar para no perderlo */
+/* Los puntos para ganar viven en su input hasta que se arranca: los guardamos
+   antes de redibujar para no perderlos */
 function collectCasualSetup() {
-  if (S.screen!=='setup' || S.home==='torneo') return;
-  /* de todos los guardados: si bajás de 6 a 4 y volvés, no se pierden */
-  var names = (S.playerNames||[]).slice();
-  for (var i=0;i<S.numPlayers;i++) { var el = q('pn'+i); names[i] = el ? el.value : (S.playerNames[i]||''); }
+  if (S.screen!=='setup' || S.home!=='partida') return;
   var t = parseInt(val('tgt'), 10);
-  S = Object.assign({}, S, { playerNames:names, target: t>=5 ? t : S.target });
+  S = Object.assign({}, S, { target: t>=5 ? t : S.target });
 }
 function setTFormat(f) {
   var ts = tSetup();
@@ -2689,6 +2723,403 @@ function clearResultForm() {
   render();
 }
 
+/* ── TABLA GENERAL ──
+   Jugadores guardados y partidas terminadas. Vive aparte del estado de la
+   partida (STATS_KEY) y siempre se guarda primero en el teléfono; si se armó o
+   se unió a un grupo, además se sincroniza con los otros celulares.
+   DB.items: { 'p_<id>': {name, x}, 'g_<id>': {d, m, to, r, s:[{p, n, s, w}]} }
+     x = quitado; en las partidas s = asientos (p: id del jugador o null si es
+     invitado, n: nombre, s: tantos, w: ganó).
+   DB.pend: ids que falta subir. DB.cur: hasta dónde se bajó del grupo.
+   DB.join: recién entró al grupo y falta sumar lo que había en el celular. */
+/* El id del proyecto de Firebase (es público). Vacío = sin registro
+   compartido: la tabla es sólo de este celular. Ver REGISTRO.md. */
+var CLOUD = { project:'', url:'https://firestore.googleapis.com/v1' };
+var STATS_KEY = 'anotador-truco-stats-v1';
+function emptyDB() { return { group:null, items:{}, pend:{}, cur:'', join:0 }; }
+function loadDB() {
+  try {
+    var d = JSON.parse(localStorage.getItem(STATS_KEY));
+    return d && d.items ? Object.assign(emptyDB(), d) : emptyDB();
+  } catch (e) { return emptyDB(); }
+}
+function saveDB() { try { localStorage.setItem(STATS_KEY, JSON.stringify(DB)); } catch (e) {} }
+var DB = loadDB();
+function putItem(key, item) { DB.items[key] = item; DB.pend[key] = 1; saveDB(); syncSoon(); }
+
+function newId(n) {
+  var abc = 'abcdefghijklmnopqrstuvwxyz0123456789', out = '', r = new Uint32Array(n);
+  crypto.getRandomValues(r);
+  for (var i=0;i<n;i++) out += abc[r[i] % 36];
+  return out;
+}
+/* Mismo nombre = mismo jugador, sin importar mayúsculas ni tildes */
+function normName(t) {
+  return String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,' ').toLowerCase();
+}
+function playerItem(id) { return id ? DB.items['p_'+id] : null; }
+function savedPlayers() {
+  return Object.keys(DB.items).filter(function(k){ return k.indexOf('p_')===0 && !DB.items[k].x; })
+    .map(function(k){ return { id:k.slice(2), name:DB.items[k].name }; })
+    .sort(function(a,b){ return a.name.localeCompare(b.name); });
+}
+function savedGames() {
+  return Object.keys(DB.items).filter(function(k){ return k.indexOf('g_')===0 && !DB.items[k].x; })
+    .map(function(k){ return Object.assign({ id:k.slice(2) }, DB.items[k]); })
+    .sort(function(a,b){ return b.d - a.d; });
+}
+function findPlayer(name) {
+  var k = normName(name), hit = savedPlayers().filter(function(p){ return normName(p.name)===k; })[0];
+  return hit ? hit.id : null;
+}
+/* Da de alta un jugador, o devuelve el que ya existe con ese nombre. El id sale
+   del nombre: si lo agregan en dos celulares sin conexión, es el mismo. */
+function addPlayer(name) {
+  name = name.trim().replace(/\s+/g,' ').slice(0,18);
+  var found = findPlayer(name);
+  if (found) return found;
+  var k = normName(name);
+  var base = k.replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')
+    || 'u-'+Array.from(k).map(function(c){ return c.codePointAt(0).toString(36); }).join('-').slice(0,60);
+  /* el id puede estar tomado por alguien que después cambió de nombre */
+  var id = base, n = 2;
+  while (playerItem(id) && normName(playerItem(id).name) !== k) id = base+'-'+(n++);
+  putItem('p_'+id, { name:name });
+  return id;
+}
+function playerName(id, fallback) { var p = playerItem(id); return p ? p.name : (fallback||'?'); }
+
+/* Anota la partida que terminó, o la saca si se corrigió una mano y ya no ganó
+   nadie. Se llama en cada render: el id es siempre el mismo, así que repetir no
+   duplica. Cuentan las partidas sueltas con al menos un jugador guardado. */
+function recordGame() {
+  if (!S.gameId || inTMatch() || isEditing()) return;
+  var key = 'g_'+S.gameId, old = DB.items[key];
+  if (S.screen==='game') {
+    if (old && !old.x) putItem(key, Object.assign({}, old, { x:1 }));
+    return;
+  }
+  if (S.screen!=='winner') return;
+  var ids = S.gamePlayers||[];
+  if (!ids.some(function(p){ return p; })) return;
+  var ind = isIndividual(), best = Math.max.apply(null, S.players.map(function(p){ return p.score; }));
+  var wi = S.teamScores[0]>=S.teamScores[1] ? 0 : 1;
+  var seats = S.players.map(function(p,i){
+    var t = S.teamAMembers.indexOf(i)>=0 ? 0 : 1;
+    return { p:ids[i]||null, n:p.name, s:ind ? p.score : S.teamScores[t], w:(ind ? p.score===best : t===wi) ? 1 : 0 };
+  });
+  var g = { d:old ? old.d : Date.now(), m:S.mode, to:S.target, r:S.history.length, s:seats };
+  if (JSON.stringify(g) !== JSON.stringify(old)) putItem(key, g);
+}
+/* Totales por jugador. En los modos por equipo cada uno se lleva los tantos de
+   su equipo. */
+function computeStats(sort) {
+  var map = {};
+  savedPlayers().forEach(function(p){ map[p.id] = { id:p.id, name:p.name, pj:0, pg:0, tf:0, pct:0 }; });
+  savedGames().forEach(function(g){
+    g.s.forEach(function(x){
+      var r = x.p && map[x.p];
+      if (r) { r.pj++; r.pg += x.w ? 1 : 0; r.tf += x.s; }
+    });
+  });
+  var rows = Object.keys(map).map(function(k){ var r = map[k]; r.pct = r.pj ? r.pg/r.pj : 0; return r; });
+  var by = { pg:['pg','pct','tf'], pct:['pct','pg','tf'], tf:['tf','pg','pct'] }[sort] || ['pg','pct','tf'];
+  return rows.sort(function(a,b){
+    return (b.pj>0) - (a.pj>0) || b[by[0]]-a[by[0]] || b[by[1]]-a[by[1]] || b[by[2]]-a[by[2]]
+      || a.name.localeCompare(b.name);
+  });
+}
+
+/* ── TABLA: sincronización ── */
+var sync = { busy:false, again:false, timer:null, state:'' };   /* state: '' | 'ok' | 'error' */
+function cloudOn() { return !!CLOUD.project; }
+function docsPath() { return 'projects/'+CLOUD.project+'/databases/(default)/documents'; }
+function cloudPost(path, body) {
+  return fetch(CLOUD.url+'/'+path, { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(body) })
+    .then(function(r){ if (!r.ok) throw new Error('HTTP '+r.status); return r.json(); });
+}
+/* Lo que llega de afuera se revisa: un dato roto no puede romper la tabla */
+function cleanItem(key, raw) {
+  var v; try { v = JSON.parse(raw); } catch (e) { return null; }
+  if (!v || typeof v !== 'object') return null;
+  var num = function(x){ return typeof x==='number' && isFinite(x) ? x : 0; };
+  var out;
+  if (key.indexOf('p_')===0) {
+    if (typeof v.name !== 'string' || !v.name.trim()) return null;
+    out = { name:v.name.slice(0,18) };
+  } else {
+    if (!Array.isArray(v.s)) return null;
+    out = { d:num(v.d), m:String(v.m), to:num(v.to), r:num(v.r), s:v.s.slice(0,7).map(function(x){
+      x = x||{};
+      return { p:typeof x.p==='string' ? x.p : null, n:String(x.n||'').slice(0,18), s:num(x.s), w:x.w ? 1 : 0 };
+    }) };
+  }
+  if (v.x) out.x = 1;
+  return out;
+}
+function pushPending(group) {
+  var keys = Object.keys(DB.pend).slice(0,20);
+  if (!keys.length) return Promise.resolve();
+  var sent = {};
+  var writes = keys.map(function(k){
+    sent[k] = JSON.stringify(DB.items[k]);
+    return { update:{ name:docsPath()+'/groups/'+group+'/items/'+k, fields:{ json:{ stringValue:sent[k] } } },
+             updateTransforms:[{ fieldPath:'at', setToServerValue:'REQUEST_TIME' }] };
+  });
+  return cloudPost(docsPath()+':commit', { writes:writes }).then(function(){
+    if (DB.group !== group) return;
+    /* si cambió mientras viajaba, queda pendiente */
+    keys.forEach(function(k){ if (JSON.stringify(DB.items[k])===sent[k]) delete DB.pend[k]; });
+    saveDB();
+    return pushPending(group);
+  });
+}
+/* Baja lo que cambió desde la última vez, con un minuto de margen */
+function pullChanges(group) {
+  var from = DB.cur ? new Date(Date.parse(DB.cur)-60000).toISOString() : '1970-01-01T00:00:00Z';
+  return cloudPost(docsPath()+'/groups/'+group+':runQuery', { structuredQuery:{
+    from:[{ collectionId:'items' }],
+    where:{ fieldFilter:{ field:{ fieldPath:'at' }, op:'GREATER_THAN_OR_EQUAL', value:{ timestampValue:from } } },
+    orderBy:[{ field:{ fieldPath:'at' } }] } }).then(function(rows){
+    if (DB.group !== group) return;
+    var seen = {};
+    rows.forEach(function(r){
+      if (!r.document) return;
+      var key = r.document.name.split('/').pop(), f = r.document.fields||{};
+      if (!/^[pg]_/.test(key)) return;
+      if (f.at && f.at.timestampValue > DB.cur) DB.cur = f.at.timestampValue;
+      var item = f.json && cleanItem(key, f.json.stringValue);
+      seen[key] = 1;
+      if (!item || DB.pend[key]) return;
+      DB.items[key] = item;
+      if (key.indexOf('p_')===0) seatRename(key.slice(2), item.x ? null : item.name);
+    });
+    /* al entrar, lo que el grupo ya tenía vale más; el resto se sube */
+    if (DB.join) {
+      Object.keys(DB.items).forEach(function(k){ if (!seen[k]) DB.pend[k] = 1; });
+      DB.join = 0;
+      sync.again = true;
+    }
+    saveDB();
+  });
+}
+function syncNow() {
+  if (!cloudOn() || !DB.group) return Promise.resolve();
+  if (sync.busy) { sync.again = true; return Promise.resolve(); }
+  sync.busy = true;
+  var g = DB.group;
+  return (DB.join ? Promise.resolve() : pushPending(g)).then(function(){ return pullChanges(g); })
+    .then(function(){ sync.state = 'ok'; }, function(){ sync.state = 'error'; })
+    .then(function(){
+      sync.busy = false;
+      if (S.screen==='setup' && S.home==='tabla' && !sheet) render();
+      if (sync.again) { sync.again = false; return syncNow(); }
+    });
+}
+function syncSoon() { clearTimeout(sync.timer); sync.timer = setTimeout(syncNow, 300); }
+
+/* ── TABLA: grupo ── */
+function inviteLink() { return location.href.split('#')[0].split('?')[0]+'#g='+DB.group; }
+/* Acepta el link entero o sólo el código */
+function parseGroup(text) {
+  var m = /(?:^|[#&?]g=)([a-z0-9]{20})(?:$|[&\s])/.exec(String(text||'').trim());
+  return m ? m[1] : null;
+}
+function enterGroup(code) {
+  DB.group = code; DB.cur = ''; DB.pend = {}; DB.join = 1;
+  sync.state = ''; saveDB(); syncNow();
+}
+function createGroup() { enterGroup(newId(20)); render(); }
+function joinGroup(code) {
+  if (!code) { alert('Ese link no tiene un código de grupo. Pedile a alguien del grupo que te mande la invitación de nuevo.'); return; }
+  if (code === DB.group) { alert('Ya estás en ese grupo.'); return; }
+  if (DB.group) {
+    if (DB.join || Object.keys(DB.pend).length) { alert('Hay partidas sin subir de tu grupo actual. Conectate a internet, esperá que se sincronicen y probá de nuevo.'); return; }
+    if (!confirm('Ya estás en otro grupo. ¿Cambiar a este? Este celular va a mostrar la tabla del nuevo; la del anterior queda guardada en su grupo.')) return;
+    DB = emptyDB();
+  } else if (!confirm('¿Unirte al grupo? Vas a ver la tabla general y lo que se juegue en este celular se suma'
+      + (savedGames().length ? ', incluidas las partidas que ya tenés guardadas' : '')+'.')) return;
+  enterGroup(code);
+  S = Object.assign({}, S, S.screen==='setup' ? { home:'tabla' } : {});
+  render();
+}
+function leaveGroup() {
+  if (DB.join || Object.keys(DB.pend).length) { alert('Hay partidas sin subir. Conectate a internet y esperá que se sincronicen antes de salir.'); return; }
+  if (!confirm('¿Salir del grupo? La tabla deja de verse en este celular. Guardá antes el link de invitación si pensás volver.')) return;
+  DB = emptyDB(); saveDB(); render();
+}
+function shareGroup() {
+  var url = inviteLink();
+  if (navigator.share) { navigator.share({ title:'Anotador de Truco', text:'Sumate a nuestra tabla de truco', url:url }).catch(function(){}); return; }
+  var manual = function(){ prompt('Copiá el link de invitación:', url); };
+  if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ alert('Link copiado. Mandáselo a los que juegan.'); }, manual);
+  else manual();
+}
+
+/* ── TABLA: pantalla ── */
+function colorOf(id) { var h = 0; for (var i=0;i<id.length;i++) h = (h*31 + id.charCodeAt(i)) % 7; return h; }
+function tplTabla() {
+  var sort = S.statSort||'pg', rows = computeStats(sort), games = savedGames(), medals = ['🥇','🥈','🥉'];
+  var th = function(k, label){
+    return '<th><button class="st-sort'+(sort===k?' st-on':'')+'" id="sort-'+k+'">'+label+(sort===k?' ▾':'')+'</button></th>'; };
+  var table = rows.length
+    ? '<table class="hist-table st-table"><thead><tr><th></th><th style="text-align:left">Jugador</th><th>PJ</th>'
+      + th('pg','PG')+th('pct','%')+th('tf','Tantos')+'</tr></thead><tbody>'
+      + rows.map(function(r,i){
+          return '<tr class="hist-row" id="st-'+esc(r.id)+'"><td>'+(r.pj ? (medals[i]||(i+1)) : '–')+'</td>'
+            + '<td class="t-st-name">'+esc(r.name)+'</td><td>'+r.pj+'</td><td class="td-win">'+r.pg+'</td>'
+            + '<td>'+(r.pj ? Math.round(r.pct*100) : '–')+'</td><td>'+r.tf+'</td></tr>';
+        }).join('')
+      + '</tbody></table>'
+      + '<div class="hist-hint">PJ jugadas · PG ganadas. Por equipos, cada uno suma los tantos de su equipo. Tocá un jugador para editarlo.</div>'
+    : '<div class="st-empty">Todavía no hay jugadores guardados.<br>Agregalos acá o al armar una partida.</div>';
+  var last = games.slice(0, S.allGames ? games.length : 5).map(function(g){
+    var win = g.s.filter(function(x){ return x.w; }), lose = g.s.filter(function(x){ return !x.w; });
+    var names = function(l){ return l.map(function(x){ return esc(x.p ? playerName(x.p, x.n) : x.n); }).join(', '); };
+    var d = new Date(g.d), top = win.length ? win[0].s : 0;
+    var low = lose.length ? Math.max.apply(null, lose.map(function(x){ return x.s; })) : 0;
+    return '<div class="st-game"><div class="st-g-txt"><b>'+names(win)+'</b><span>'+(lose.length?'a '+names(lose):'')+'</span>'
+      + '<span class="st-date">'+d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear()+(g.m==='pica'?' · pica pica':'')+'</span></div>'
+      + '<div class="st-g-pts">'+top+'–'+low+'</div>'
+      + '<button class="st-del" id="gd-'+esc(g.id)+'" aria-label="Borrar partida">✕</button></div>';
+  }).join('');
+  return '<div class="card"><div class="card-label">'+suit('oro',14,'#e3b341')+' Tabla general</div>'
+    + table
+    + '<button class="btn-mezclar" id="btn-newplayer">+ Agregar jugador</button></div>'
+    + tplGroup()
+    + (games.length ? '<div class="card"><div class="card-label">Últimas partidas ('+games.length+')</div>'+last
+        + (games.length>5 ? '<button class="deal-change" id="btn-allgames">'+(S.allGames?'Ver menos':'Ver todas')+'</button>' : '')+'</div>' : '');
+}
+function tplGroup() {
+  if (!cloudOn()) return '';
+  var n = DB.join ? Object.keys(DB.items).length : Object.keys(DB.pend).length;
+  if (!DB.group) {
+    return '<div class="card"><div class="card-label">Registro compartido</div>'
+      + '<div class="t-summary">Para que sumen también las partidas que se anotan en otros celulares, armá un grupo y mandales el link. Los nombres y resultados los ve cualquiera que tenga el link.</div>'
+      + '<button class="btn btn-gold" id="btn-gcreate">Armar un grupo</button>'
+      + '<div style="height:10px"></div><button class="btn btn-outline" id="btn-gjoin">Ya tengo un link</button></div>';
+  }
+  return '<div class="card"><div class="card-label">Registro compartido</div>'
+    + '<div class="t-summary">'+(sync.state==='error' ? '⚠️ Sin conexión con el registro.'
+        : sync.state==='ok' && !n ? '✓ Al día con los otros celulares.' : 'Sincronizando…')
+    + (n && sync.state==='error' ? ' Lo que falta subir ('+n+') está guardado acá y se manda solo cuando vuelva.' : '')+'</div>'
+    + '<button class="btn btn-gold" id="btn-ginvite">Invitar a otro celular</button>'
+    + '<div style="height:10px"></div><button class="btn btn-outline" id="btn-gsync">Actualizar ahora</button>'
+    + '<button class="deal-change" id="btn-gleave">Salir del grupo</button></div>';
+}
+function bindTabla() {
+  on('tab-tabla', function(){ setHome('tabla'); syncNow(); });
+  on('btn-wtabla', function(){ playAgain(); setHome('tabla'); syncNow(); });
+  if (S.screen!=='setup' || S.home!=='tabla') return;
+  ['pg','pct','tf'].forEach(function(k){ on('sort-'+k, function(){ S.statSort = k; render(); }); });
+  savedPlayers().forEach(function(p){ on('st-'+p.id, function(){ openSheet({ type:'player', id:p.id }); }); });
+  savedGames().forEach(function(g){ on('gd-'+g.id, function(){
+    if (!confirm('¿Borrar esta partida? Deja de contar en la tabla'+(DB.group?' de todo el grupo':'')+'.')) return;
+    putItem('g_'+g.id, Object.assign({}, DB.items['g_'+g.id], { x:1 })); render();
+  }); });
+  on('btn-newplayer', function(){ openSheet({ type:'new' }); });
+  on('btn-allgames', function(){ S.allGames = !S.allGames; render(); });
+  on('btn-gcreate', createGroup);
+  on('btn-gjoin', function(){ var t = prompt('Pegá el link de invitación:'); if (t) joinGroup(parseGroup(t)); });
+  on('btn-ginvite', shareGroup);
+  on('btn-gsync', function(){ sync.state = ''; render(); syncNow(); });
+  on('btn-gleave', leaveGroup);
+}
+
+/* ── PANEL: elegir quién se sienta, o editar un jugador ──
+   Va en #sheet, fuera de #app, así se puede redibujar lo de atrás. */
+var sheet = null;
+function openSheet(s) { sheet = s; renderSheet(); }
+function closeSheet() { sheet = null; renderSheet(); render(); }
+function sitDown(i, id, name) {
+  var ids = (S.playerIds||[]).slice(), names = (S.playerNames||[]).slice();
+  /* si ya estaba sentado en otro lado, cambian de lugar */
+  var j = id ? ids.indexOf(id) : -1;
+  if (j>=0 && j!==i) {
+    var swap = j < S.numPlayers;
+    ids[j] = swap ? (ids[i]||null) : null; names[j] = swap ? (names[i]||'') : '';
+  }
+  var wasEmpty = !(S.playerNames[i]||'').trim();
+  ids[i] = id; names[i] = name;
+  S = Object.assign({}, S, { playerIds:ids, playerNames:names });
+  /* llenando la mesa: sigue con el próximo lugar vacío */
+  var next = null;
+  if (wasEmpty && name) for (var k=1;k<S.numPlayers && next===null;k++) {
+    var c = (i+k) % S.numPlayers;
+    if (!(names[c]||'').trim()) next = c;
+  }
+  sheet = next===null ? null : { type:'seat', i:next };
+  render(); renderSheet();
+}
+function renderSheet() {
+  var el = q('sheet');
+  if (!sheet) { el.innerHTML = ''; return; }
+  var title, body = '', i = sheet.i, name = '';
+  if (sheet.type==='seat') {
+    title = 'Lugar '+(i+1)+(isIndividual() ? '' : ' · Equipo '+(i<S.numPlayers/2 ? 'Oro' : 'Copa'));
+    var ids = S.playerIds||[], list = savedPlayers();
+    if (list.length) body += '<div class="sitting-chips sh-list">'+list.map(function(p){
+      var at = ids.indexOf(p.id), here = at===i, seated = at>=0 && at<S.numPlayers;
+      return '<button class="player-chip'+(here?' chip-active':'')+(seated&&!here?' sh-seated':'')+'" id="pk-'+esc(p.id)+'">'
+        + '<em class="avatar c'+colorOf(p.id)+'">'+esc(initial(p.name,'?'))+'</em>'+esc(p.name)
+        + (seated&&!here ? ' <small>lugar '+(at+1)+'</small>' : '')+'</button>';
+    }).join('')+'</div>';
+    if (!ids[i]) name = S.playerNames[i]||'';
+    body += '<input class="field" id="sh-name" type="text" maxlength="18" placeholder="'+(list.length?'Otro: escribí el nombre':'Escribí el nombre')+'" value="'+esc(name)+'">'
+      + '<div class="sh-row"><button class="m-btn m-btn-gold" id="sh-add">Guardar jugador</button>'
+      + '<button class="m-btn" id="sh-guest">Invitado</button></div>'
+      + '<div class="hist-hint">Los jugadores guardados suman en la tabla. Los invitados juegan pero no suman.</div>'
+      + ((S.playerNames[i]||'').trim() ? '<button class="deal-change" id="sh-clear">Dejar el lugar vacío</button>' : '');
+  } else {
+    var ed = sheet.type==='player';
+    title = ed ? playerName(sheet.id) : 'Jugador nuevo';
+    body = '<input class="field" id="sh-name" type="text" maxlength="18" placeholder="Nombre" value="'+(ed?esc(playerName(sheet.id)):'')+'">'
+      + '<div class="sh-row"><button class="m-btn m-btn-gold" id="sh-save">Guardar</button>'
+      + (ed ? '<button class="m-btn m-btn-danger" id="sh-remove">Quitar de la tabla</button>' : '')+'</div>';
+  }
+  el.innerHTML = '<div class="sh-back" id="sh-back"></div><div class="sh-panel" role="dialog" aria-modal="true">'
+    + '<div class="sh-head"><span>'+esc(title)+'</span><button class="sh-x" id="sh-close" aria-label="Cerrar">✕</button></div>'+body+'</div>';
+  on('sh-back', closeSheet); on('sh-close', closeSheet);
+  var typed = function(){ return val('sh-name').trim().replace(/\s+/g,' '); };
+  if (sheet.type==='seat') {
+    savedPlayers().forEach(function(p){ on('pk-'+p.id, function(){ sitDown(i, p.id, p.name); }); });
+    var add = function(){
+      if (!typed()) { q('sh-name').focus(); return; }
+      var id = addPlayer(typed()); sitDown(i, id, playerName(id));
+    };
+    on('sh-add', add);
+    on('sh-guest', function(){ sitDown(i, null, typed() || 'Invitado'); });
+    on('sh-clear', function(){ sitDown(i, null, ''); });
+    q('sh-name').addEventListener('keydown', function(e){ if (e.key==='Enter') add(); });
+  } else {
+    var save = function(){
+      var t = typed(); if (!t) { q('sh-name').focus(); return; }
+      if (sheet.type==='new') addPlayer(t);
+      else {
+        var other = findPlayer(t);
+        if (other && other!==sheet.id) { alert('Ya hay un jugador que se llama así.'); return; }
+        putItem('p_'+sheet.id, { name:t });
+        seatRename(sheet.id, t);
+      }
+      closeSheet();
+    };
+    on('sh-save', save);
+    q('sh-name').addEventListener('keydown', function(e){ if (e.key==='Enter') save(); });
+    on('sh-remove', function(){
+      if (!confirm('¿Quitar a '+playerName(sheet.id)+' de la tabla'+(DB.group?' de todo el grupo':'')+'? Si lo volvés a agregar con el mismo nombre, recupera sus partidas.')) return;
+      putItem('p_'+sheet.id, { name:playerName(sheet.id), x:1 });
+      seatRename(sheet.id, null);
+      closeSheet();
+    });
+  }
+}
+/* Un jugador que cambió de nombre (o se quitó: null) y estaba sentado */
+function seatRename(id, name) {
+  var i = (S.playerIds||[]).indexOf(id);
+  if (i<0) return;
+  S.playerNames[i] = name||''; if (!name) S.playerIds[i] = null;
+}
+
 /* ── UTILS ── */
 function q(id)   { return document.getElementById(id); }
 function val(id) { var el=q(id); return el?el.value:''; }
@@ -2718,6 +3149,20 @@ if (S.screen!=='game' && S.screen!=='winner') S.tMatch = null;
 if (S.tMatch!==null && !inTMatch()) { S.tMatch = null; if (S.screen==='winner') S.screen = 'setup'; }
 
 render();
+
+/* Registro compartido: al abrir, al volver a la app y al recuperar conexión */
+syncNow();
+window.addEventListener('online', syncNow);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncNow(); });
+/* Link de invitación: el código va después del # y no queda en la dirección */
+function readInvite() {
+  var code = parseGroup(location.hash);
+  if (!code) return;
+  history.replaceState(null, '', location.pathname+location.search);
+  if (cloudOn() && code !== DB.group) joinGroup(code);
+}
+window.addEventListener('hashchange', readInvite);
+readInvite();
 </script>
 </body>
 </html>
