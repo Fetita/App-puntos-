@@ -44,5 +44,6 @@ publicación (cuentas, firma, fichas de tienda, revisión).
 
 ## Privacidad
 
-La app no recopila ningún dato; todo se guarda solo en el dispositivo.
+Todo se guarda en el dispositivo. Sólo si se arma un grupo, los nombres y
+resultados se comparten con ese grupo (ver [REGISTRO.md](REGISTRO.md)).
 Ver [store/PRIVACY.md](store/PRIVACY.md).

@@ -4,22 +4,27 @@
 
 ## Resumen
 
-**Anotador de Truco no recopila, almacena ni comparte ningún dato personal.**
+**Anotador de Truco no pide cuenta, no tiene publicidad ni analítica, y guarda
+todo en tu dispositivo. Sólo si armás un grupo o te unís a uno, los nombres y
+resultados de las partidas se comparten con ese grupo.**
 
-La aplicación funciona completamente en tu dispositivo (offline). No tiene
-servidores, no requiere cuenta y no envía información a ningún lado.
-
-## Qué datos se guardan
-
-La app guarda únicamente en el almacenamiento local de tu dispositivo:
+## Qué datos se guardan en tu dispositivo
 
 - Los nombres de jugadores que escribís.
 - El puntaje y el historial de la partida en curso.
+- Los jugadores guardados y el resultado de las partidas terminadas.
 - Tus preferencias (cantidad de jugadores, puntos para ganar).
 
-Esta información **nunca sale de tu dispositivo**. Se usa solo para que puedas
-retomar tu partida si cerrás la app. Podés borrarla en cualquier momento
-desinstalando la aplicación o empezando una partida nueva.
+Podés borrarlos en cualquier momento borrando los datos del sitio o
+desinstalando la aplicación.
+
+## Registro compartido (opcional)
+
+Si armás un grupo o te unís a uno, se guardan en Google Firebase (Firestore) los
+nombres de los jugadores (incluidos los invitados) y el resultado, el modo y la
+fecha de cada partida terminada. Los puede ver y modificar cualquiera que tenga
+el link de invitación del grupo. Si no usás un grupo, nada de esto sale de tu
+dispositivo.
 
 ## Permisos
 
