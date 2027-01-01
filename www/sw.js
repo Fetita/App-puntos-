@@ -3,7 +3,7 @@
    slow), so a release always reaches installed clients. Everything else is
    cache-first. Bump CACHE on every release anyway: it refreshes the icons and
    the offline copy. */
-var CACHE = 'truco-v12';
+var CACHE = 'truco-v13';
 var NET_TIMEOUT = 3000;
 var ASSETS = [
   '.',
