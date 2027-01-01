@@ -2725,16 +2725,17 @@ function clearResultForm() {
 
 /* ── TABLA GENERAL ──
    Jugadores guardados y partidas terminadas. Vive aparte del estado de la
-   partida (STATS_KEY) y siempre se guarda primero en el teléfono; si se armó o
-   se unió a un grupo, además se sincroniza con los otros celulares.
+   partida (STATS_KEY) y siempre se guarda primero en el teléfono; además se
+   sincroniza con la tabla general, que es una sola para todos los que usan la app.
    DB.items: { 'p_<id>': {name, x}, 'g_<id>': {d, m, to, r, s:[{p, n, s, w}]} }
      x = quitado; en las partidas s = asientos (p: id del jugador o null si es
      invitado, n: nombre, s: tantos, w: ganó).
-   DB.pend: ids que falta subir. DB.cur: hasta dónde se bajó del grupo.
-   DB.join: recién entró al grupo y falta sumar lo que había en el celular. */
-/* El id del proyecto de Firebase (es público). Vacío = sin registro
-   compartido: la tabla es sólo de este celular. Ver REGISTRO.md. */
-var CLOUD = { project:'', url:'https://firestore.googleapis.com/v1' };
+   DB.pend: ids que falta subir. DB.cur: hasta dónde se bajó.
+   DB.group: a qué tabla está conectado este celular. DB.join: recién se conectó
+   y falta sumar lo que ya tenía. */
+/* project: el id del proyecto de Firebase (es público). Vacío = la tabla es
+   sólo de este celular. Ver REGISTRO.md. */
+var CLOUD = { project:'', group:'general', url:'https://firestore.googleapis.com/v1' };
 var STATS_KEY = 'anotador-truco-stats-v1';
 function emptyDB() { return { group:null, items:{}, pend:{}, cur:'', join:0 }; }
 function loadDB() {
@@ -2894,7 +2895,7 @@ function pullChanges(group) {
       DB.items[key] = item;
       if (key.indexOf('p_')===0) seatRename(key.slice(2), item.x ? null : item.name);
     });
-    /* al entrar, lo que el grupo ya tenía vale más; el resto se sube */
+    /* al conectarse, lo que la tabla ya tenía vale más; el resto se sube */
     if (DB.join) {
       Object.keys(DB.items).forEach(function(k){ if (!seen[k]) DB.pend[k] = 1; });
       DB.join = 0;
@@ -2904,7 +2905,9 @@ function pullChanges(group) {
   });
 }
 function syncNow() {
-  if (!cloudOn() || !DB.group) return Promise.resolve();
+  if (!cloudOn()) return Promise.resolve();
+  /* primera vez (o cambió la tabla): se conecta sola y suma lo de este celular */
+  if (DB.group !== CLOUD.group) { DB.group = CLOUD.group; DB.cur = ''; DB.pend = {}; DB.join = 1; saveDB(); }
   if (sync.busy) { sync.again = true; return Promise.resolve(); }
   sync.busy = true;
   var g = DB.group;
@@ -2917,44 +2920,6 @@ function syncNow() {
     });
 }
 function syncSoon() { clearTimeout(sync.timer); sync.timer = setTimeout(syncNow, 300); }
-
-/* ── TABLA: grupo ── */
-function inviteLink() { return location.href.split('#')[0].split('?')[0]+'#g='+DB.group; }
-/* Acepta el link entero o sólo el código */
-function parseGroup(text) {
-  var m = /(?:^|[#&?]g=)([a-z0-9]{20})(?:$|[&\s])/.exec(String(text||'').trim());
-  return m ? m[1] : null;
-}
-function enterGroup(code) {
-  DB.group = code; DB.cur = ''; DB.pend = {}; DB.join = 1;
-  sync.state = ''; saveDB(); syncNow();
-}
-function createGroup() { enterGroup(newId(20)); render(); }
-function joinGroup(code) {
-  if (!code) { alert('Ese link no tiene un código de grupo. Pedile a alguien del grupo que te mande la invitación de nuevo.'); return; }
-  if (code === DB.group) { alert('Ya estás en ese grupo.'); return; }
-  if (DB.group) {
-    if (DB.join || Object.keys(DB.pend).length) { alert('Hay partidas sin subir de tu grupo actual. Conectate a internet, esperá que se sincronicen y probá de nuevo.'); return; }
-    if (!confirm('Ya estás en otro grupo. ¿Cambiar a este? Este celular va a mostrar la tabla del nuevo; la del anterior queda guardada en su grupo.')) return;
-    DB = emptyDB();
-  } else if (!confirm('¿Unirte al grupo? Vas a ver la tabla general y lo que se juegue en este celular se suma'
-      + (savedGames().length ? ', incluidas las partidas que ya tenés guardadas' : '')+'.')) return;
-  enterGroup(code);
-  S = Object.assign({}, S, S.screen==='setup' ? { home:'tabla' } : {});
-  render();
-}
-function leaveGroup() {
-  if (DB.join || Object.keys(DB.pend).length) { alert('Hay partidas sin subir. Conectate a internet y esperá que se sincronicen antes de salir.'); return; }
-  if (!confirm('¿Salir del grupo? La tabla deja de verse en este celular. Guardá antes el link de invitación si pensás volver.')) return;
-  DB = emptyDB(); saveDB(); render();
-}
-function shareGroup() {
-  var url = inviteLink();
-  if (navigator.share) { navigator.share({ title:'Anotador de Truco', text:'Sumate a nuestra tabla de truco', url:url }).catch(function(){}); return; }
-  var manual = function(){ prompt('Copiá el link de invitación:', url); };
-  if (navigator.clipboard) navigator.clipboard.writeText(url).then(function(){ alert('Link copiado. Mandáselo a los que juegan.'); }, manual);
-  else manual();
-}
 
 /* ── TABLA: pantalla ── */
 function colorOf(id) { var h = 0; for (var i=0;i<id.length;i++) h = (h*31 + id.charCodeAt(i)) % 7; return h; }
@@ -2985,27 +2950,19 @@ function tplTabla() {
   }).join('');
   return '<div class="card"><div class="card-label">'+suit('oro',14,'#e3b341')+' Tabla general</div>'
     + table
-    + '<button class="btn-mezclar" id="btn-newplayer">+ Agregar jugador</button></div>'
-    + tplGroup()
+    + '<button class="btn-mezclar" id="btn-newplayer">+ Agregar jugador</button>'
+    + tplSync() + '</div>'
     + (games.length ? '<div class="card"><div class="card-label">Últimas partidas ('+games.length+')</div>'+last
         + (games.length>5 ? '<button class="deal-change" id="btn-allgames">'+(S.allGames?'Ver menos':'Ver todas')+'</button>' : '')+'</div>' : '');
 }
-function tplGroup() {
+/* Cómo viene la conexión con la tabla general */
+function tplSync() {
   if (!cloudOn()) return '';
-  var n = DB.join ? Object.keys(DB.items).length : Object.keys(DB.pend).length;
-  if (!DB.group) {
-    return '<div class="card"><div class="card-label">Registro compartido</div>'
-      + '<div class="t-summary">Para que sumen también las partidas que se anotan en otros celulares, armá un grupo y mandales el link. Los nombres y resultados los ve cualquiera que tenga el link.</div>'
-      + '<button class="btn btn-gold" id="btn-gcreate">Armar un grupo</button>'
-      + '<div style="height:10px"></div><button class="btn btn-outline" id="btn-gjoin">Ya tengo un link</button></div>';
-  }
-  return '<div class="card"><div class="card-label">Registro compartido</div>'
-    + '<div class="t-summary">'+(sync.state==='error' ? '⚠️ Sin conexión con el registro.'
-        : sync.state==='ok' && !n ? '✓ Al día con los otros celulares.' : 'Sincronizando…')
-    + (n && sync.state==='error' ? ' Lo que falta subir ('+n+') está guardado acá y se manda solo cuando vuelva.' : '')+'</div>'
-    + '<button class="btn btn-gold" id="btn-ginvite">Invitar a otro celular</button>'
-    + '<div style="height:10px"></div><button class="btn btn-outline" id="btn-gsync">Actualizar ahora</button>'
-    + '<button class="deal-change" id="btn-gleave">Salir del grupo</button></div>';
+  var n = DB.join ? savedGames().length : Object.keys(DB.pend).length;
+  return '<div class="hist-hint">'+(sync.state==='error' ? '⚠️ Sin conexión con la tabla general.'
+      + (n ? ' Lo que falta subir ('+n+') está guardado acá y se manda solo.' : '')
+      : sync.state==='ok' && !n ? '✓ Al día: suma todo lo que se juega en cualquier celular.' : 'Actualizando…')+'</div>'
+    + '<button class="deal-change" id="btn-gsync">Actualizar</button>';
 }
 function bindTabla() {
   on('tab-tabla', function(){ setHome('tabla'); syncNow(); });
@@ -3014,16 +2971,12 @@ function bindTabla() {
   ['pg','pct','tf'].forEach(function(k){ on('sort-'+k, function(){ S.statSort = k; render(); }); });
   savedPlayers().forEach(function(p){ on('st-'+p.id, function(){ openSheet({ type:'player', id:p.id }); }); });
   savedGames().forEach(function(g){ on('gd-'+g.id, function(){
-    if (!confirm('¿Borrar esta partida? Deja de contar en la tabla'+(DB.group?' de todo el grupo':'')+'.')) return;
+    if (!confirm('¿Borrar esta partida? Deja de contar en la tabla'+(DB.group?' de todos':'')+'.')) return;
     putItem('g_'+g.id, Object.assign({}, DB.items['g_'+g.id], { x:1 })); render();
   }); });
   on('btn-newplayer', function(){ openSheet({ type:'new' }); });
   on('btn-allgames', function(){ S.allGames = !S.allGames; render(); });
-  on('btn-gcreate', createGroup);
-  on('btn-gjoin', function(){ var t = prompt('Pegá el link de invitación:'); if (t) joinGroup(parseGroup(t)); });
-  on('btn-ginvite', shareGroup);
   on('btn-gsync', function(){ sync.state = ''; render(); syncNow(); });
-  on('btn-gleave', leaveGroup);
 }
 
 /* ── PANEL: elegir quién se sienta, o editar un jugador ──
@@ -3106,7 +3059,7 @@ function renderSheet() {
     on('sh-save', save);
     q('sh-name').addEventListener('keydown', function(e){ if (e.key==='Enter') save(); });
     on('sh-remove', function(){
-      if (!confirm('¿Quitar a '+playerName(sheet.id)+' de la tabla'+(DB.group?' de todo el grupo':'')+'? Si lo volvés a agregar con el mismo nombre, recupera sus partidas.')) return;
+      if (!confirm('¿Quitar a '+playerName(sheet.id)+' de la tabla'+(DB.group?' de todos':'')+'? Si lo volvés a agregar con el mismo nombre, recupera sus partidas.')) return;
       putItem('p_'+sheet.id, { name:playerName(sheet.id), x:1 });
       seatRename(sheet.id, null);
       closeSheet();
@@ -3150,19 +3103,10 @@ if (S.tMatch!==null && !inTMatch()) { S.tMatch = null; if (S.screen==='winner') 
 
 render();
 
-/* Registro compartido: al abrir, al volver a la app y al recuperar conexión */
+/* Tabla general: se sincroniza al abrir, al volver a la app y al recuperar conexión */
 syncNow();
 window.addEventListener('online', syncNow);
 document.addEventListener('visibilitychange', function(){ if (!document.hidden) syncNow(); });
-/* Link de invitación: el código va después del # y no queda en la dirección */
-function readInvite() {
-  var code = parseGroup(location.hash);
-  if (!code) return;
-  history.replaceState(null, '', location.pathname+location.search);
-  if (cloudOn() && code !== DB.group) joinGroup(code);
-}
-window.addEventListener('hashchange', readInvite);
-readInvite();
 </script>
 </body>
 </html>

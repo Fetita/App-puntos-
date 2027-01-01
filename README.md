@@ -44,6 +44,6 @@ publicación (cuentas, firma, fichas de tienda, revisión).
 
 ## Privacidad
 
-Todo se guarda en el dispositivo. Sólo si se arma un grupo, los nombres y
-resultados se comparten con ese grupo (ver [REGISTRO.md](REGISTRO.md)).
+La partida en curso se guarda en el dispositivo; los nombres y resultados van a la
+tabla general (ver [REGISTRO.md](REGISTRO.md)).
 Ver [store/PRIVACY.md](store/PRIVACY.md).
