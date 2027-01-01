@@ -313,6 +313,25 @@
       padding:2px 7px; border-radius:20px;
     }
 
+    /* quién reparte y quién corta */
+    .deal-row { display:flex; gap:10px; }
+    .deal-item {
+      flex:1; display:flex; align-items:center; gap:9px; min-width:0;
+      background:rgba(0,0,0,.25); border:1.5px solid var(--line); border-radius:14px; padding:9px 10px;
+    }
+    .deal-item.deal-main { border-color:var(--gold); background:linear-gradient(160deg,rgba(227,179,65,.2),rgba(227,179,65,.08)); }
+    .deal-item .avatar { width:32px; height:32px; font-size:14px; flex:none; }
+    .deal-txt { min-width:0; }
+    .deal-lbl { font-size:9px; font-weight:700; letter-spacing:1.5px; text-transform:uppercase; color:var(--cream-d); }
+    .deal-main .deal-lbl { color:var(--gold); }
+    .deal-name { font-family:Georgia,serif; font-size:15px; font-weight:700; color:var(--cream);
+      white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .deal-change { display:block; margin:10px auto 0; background:none; border:none; color:var(--gold-l);
+      font-family:Georgia,serif; font-size:13px; text-decoration:underline; cursor:pointer; -webkit-appearance:none; }
+    .deal-pick { margin-top:12px; }
+    .seat-deal { font-size:8px; font-weight:700; letter-spacing:1px; text-transform:uppercase;
+      color:var(--ink); background:var(--gold); border-radius:6px; padding:1px 5px; margin-top:-2px; }
+
     /* sitting-out selector */
     .sitting-chips { display:flex; flex-wrap:wrap; gap:8px; }
     .player-chip {
@@ -345,12 +364,6 @@
     .team-card.team-a { border-left:3px solid var(--gold); }
     .team-card.team-b { border-left:3px solid var(--red); }
     .team-card .avatar { width:30px; height:30px; font-size:13px; }
-    .team-card.tc-tap { cursor:pointer; }
-    .team-card.tc-tap:active { transform:scale(.96); }
-    .team-card.tc-sel {
-      background:linear-gradient(160deg,var(--gold-l),var(--gold)); color:var(--ink);
-      box-shadow:0 3px 10px rgba(227,179,65,.35);
-    }
 
     /* score inputs + steppers */
     .score-entry { display:flex; align-items:flex-start; gap:10px; }
@@ -619,7 +632,7 @@ var DEFAULT_STATE = {
   teamScores:[0,0], teamAMembers:[], teamBMembers:[],
   /* 'equipos' = puntaje por equipo | 'rotativo' = individual, uno descansa
      | 'pica' = pica pica (ver PICA_FROM y handKind) */
-  mode:'equipos', picaSplit:0, swapSel:null,
+  mode:'equipos',
   /* handKind: qué se juega esta mano — 'comun' (3 vs 3) o 'pica' (duelos).
      picaPts: puntos de la mano pica pica, uno por jugador. */
   handKind:'comun', picaPts:[], picaTeamsV2:true,
@@ -630,6 +643,10 @@ var DEFAULT_STATE = {
   /* editIdx: qué mano del historial se está corrigiendo (null = ninguna).
      editDraft: los valores que se van tipeando antes de guardar. */
   editIdx:null, editDraft:null,
+  /* dealerStart: en qué silla (de seatOrder) reparte la primera mano jugando
+     de a pares. De ahí gira hacia la derecha una silla por mano.
+     showDealerPick: si está abierto el selector para cambiar quién reparte. */
+  dealerStart:0, showDealerPick:false,
   /* torneos (ver la sección TORNEO): pestaña del inicio, borrador del armado,
      el torneo, el cruce abierto en el tanteador, el cruce con el formulario de
      resultado abierto, y la config de partida suelta que se guarda mientras se
@@ -724,7 +741,7 @@ function modeLabel(m) {
 function modeHint(n) {
   if (S.mode === 'pica' && n === 6) {
     return 'Pica pica · 3 contra 3 con equipos fijos · desde que un equipo llega a '+PICA_FROM
-      + ' y hasta que uno llega a '+picaEnd()+' se alterna con manos pica pica (duelos contra el de enfrente) · '
+      + ' y hasta que uno llega a '+picaEnd()+' se alterna con manos pica pica (duelos contra el de enfrente; si empatan, se repite) · '
       + (S.picaScoring === 'diferencia'
           ? 'a diferencia: en la mano pica pica sólo anota el equipo que hizo más, por la diferencia'
           : 'a suma: en la mano pica pica cada equipo anota todo lo que hicieron sus jugadores');
@@ -732,7 +749,7 @@ function modeHint(n) {
   if (S.mode === 'pica') {
     return 'Pica pica · 3 vs 3 con equipos que rotan y uno que descansa'
       + ' · desde que alguien llega a '+PICA_FROM+' y hasta que alguien llega a '+picaEnd()
-      + ' se alterna con manos pica pica (duelos contra el de enfrente) · puntaje individual';
+      + ' se alterna con manos pica pica (duelos contra el de enfrente; si empatan, se repite) · puntaje individual';
   }
   if (n===2) return 'Mano a mano · 1 contra 1 · puntaje por equipo';
   if (n===3) return 'Rotativo 1 vs 1 · uno descansa · puntaje individual';
@@ -743,27 +760,6 @@ function modeHint(n) {
   return '';
 }
 
-/* Las 10 formas distintas de partir 6 jugadores en dos tríos. Fijando siempre
-   al primero en el equipo Oro, cada división aparece una sola vez. */
-function splits6() {
-  var out = [];
-  for (var a=1;a<6;a++) for (var b=a+1;b<6;b++) {
-    var A = [0,a,b], B = [];
-    for (var k=0;k<6;k++) if (A.indexOf(k) < 0) B.push(k);
-    out.push([A,B]);
-  }
-  return out;
-}
-/* Pica pica: recorremos ese calendario en vez de sortear al azar, así todos
-   juegan con todos y no se repiten las mismas parejas. */
-function computeTeamsPica(sittingOut, splitIdx) {
-  var pool = [];
-  for (var i=0;i<S.numPlayers;i++) if (i !== sittingOut) pool.push(i);
-  var sp = splits6();
-  var s = sp[((splitIdx % sp.length) + sp.length) % sp.length];
-  var pick = function(k){ return pool[k]; };
-  return { teamA:s[0].map(pick), teamB:s[1].map(pick) };
-}
 /* Puntajes que miran el umbral del pica pica: los de cada equipo en el pica
    pica de 6 (equipos fijos), los de cada jugador en el de 7. */
 function picaScores() {
@@ -780,18 +776,23 @@ function picaEnded() {
   return S.mode==='pica' && picaScores().some(function(s){ return s >= end; });
 }
 function isPicaHand() { return S.mode==='pica' && S.handKind==='pica'; }
-/* Después de que alguien llega a PICA_FROM todavía se juega una mano común, y
-   recién la siguiente es pica pica; de ahí en más van alternando. Se deduce del
-   historial para que siga valiendo cuando se corrige una mano vieja. */
+/* Apenas alguien llega a PICA_FROM la siguiente ya es pica pica; de ahí en más
+   van alternando, salvo que el pica pica quede empatado, que se repite. Se
+   deduce del historial para que siga valiendo cuando se corrige una mano vieja. */
 function nextHandKind(history) {
   if (S.mode !== 'pica' || !history.length) return 'comun';
-  var now = scoresWith(history), before = scoresWith(history.slice(0,-1)), end = picaEnd();
-  if (now.some(function(s){ return s >= end; })) return 'comun';
-  /* si el umbral se cruzó recién en la última mano, la que viene es la común y
-     el pica pica arranca en la de después */
-  if (!before.some(function(s){ return s >= PICA_FROM; })) return 'comun';
-  if (!now.some(function(s){ return s >= PICA_FROM; })) return 'comun';
-  return history[history.length-1].kind==='pica' ? 'comun' : 'pica';
+  var mx = Math.max.apply(null, scoresWith(history));
+  if (mx < PICA_FROM || mx >= picaEnd()) return 'comun';
+  var last = history[history.length-1];
+  return last.kind==='pica' && !picaTied(last) ? 'comun' : 'pica';
+}
+/* ¿Los dos bandos sacaron lo mismo en esta mano pica pica? De a 7 los bandos
+   son los equipos de esa mano, que salen de quién descansaba. */
+function picaTied(h) {
+  if (!isIndividual()) return h.ptsA === h.ptsB;
+  var t = computeTeams(h.sittingOut);
+  var sum = function(m){ return m.reduce(function(acc,i){ return acc+((h.pts&&h.pts[i])||0); }, 0); };
+  return sum(t.teamA) === sum(t.teamB);
 }
 /* Lo que suman las manos de un historial: por jugador en los modos
    individuales, [Oro, Copa] en los de equipos. */
@@ -842,10 +843,17 @@ function computeDuels(sittingOut) {
   for (var k=0;k<half;k++) d.push([pool[k], pool[k+half]]);
   return d;
 }
-function computeTeams(sittingOut, splitIdx) {
-  if (S.mode === 'pica') return computeTeamsPica(sittingOut, splitIdx||0);
+/* Los equipos salen de cómo están sentados: se recorre la mesa desde el que
+   sigue al que descansa y se van alternando, uno a cada equipo. Así nunca te
+   toca con el de al lado, y la rotación sale sola al correrse el descanso.
+   (Con 6 no descansa nadie: se recorre la mesa desde el primero.) */
+function computeTeams(sittingOut) {
   var n = S.numPlayers, rem = [];
-  for (var k=0;k<n-1;k++) rem.push((sittingOut+1+k)%n);
+  var start = sittingOut >= 0 ? sittingOut+1 : 0;
+  for (var k=0;k<n;k++) {
+    var idx = (start+k)%n;
+    if (idx !== sittingOut) rem.push(idx);
+  }
   var a=[], b=[];
   for (var j=0;j<rem.length;j++) { (j%2===0?a:b).push(rem[j]); }
   return { teamA:a, teamB:b };
@@ -953,8 +961,73 @@ function tplMesa(seats, duels) {
           + ' style="left:'+p.x.toFixed(2)+'%;top:'+p.y.toFixed(2)+'%">'
           + '<em class="avatar c'+s.color+'">'+esc(s.av)+'</em>'
           + '<span class="mesa-name">'+esc(s.name)+'</span>'
+          + (s.deal ? '<span class="seat-deal">reparte</span>' : '')
           + '</'+tag+'>';
       }).join('')
+    + '</div>';
+}
+/* En qué orden se sienta cada uno: por equipos van intercalados; en los modos
+   individuales, el de la lista. Cada silla está a la derecha de la anterior. */
+function seatOrder(n) {
+  if (!isIndividual()) return teamSeatOrder(n);
+  var out = [];
+  for (var k=0;k<n;k++) out.push(k);
+  return out;
+}
+/* Quién reparte y quién corta en la mano `round`.
+   - De a pares se elige al empezar quién reparte (dealerStart) y después pasa
+     al de la derecha en cada mano.
+   - De a impares reparte el de la izquierda del que descansa, así que gira
+     solo junto con el descanso.
+   En los dos casos corta el de la izquierda del que reparte. Cada silla de
+   seatOrder está a la derecha de la anterior, así que la izquierda es la silla
+   anterior. */
+function dealerFor(n, round, sittingOut) {
+  var order = seatOrder(n), k;
+  if (n % 2 === 1) k = order.indexOf(sittingOut) - 1;
+  else k = (S.dealerStart||0) + round - 1;
+  k = ((k % n) + n) % n;
+  return { dealer:order[k], cutter:order[(k-1+n)%n] };
+}
+/* En los pares, cambiar quién reparte ahora corre el arranque, así las manos
+   que siguen giran desde el nuevo. */
+function setDealer(i) {
+  var n = S.numPlayers, k = seatOrder(n).indexOf(i);
+  var round = S.screen === 'game' ? S.round : 1;
+  var start = (((k - (round-1)) % n) + n) % n;
+  S = Object.assign({}, S, { dealerStart:start, showDealerPick:false });
+  render();
+}
+function dealerChips(selected, prefix) {
+  return '<div class="sitting-chips">' + seatOrder(S.numPlayers).map(function(i){
+    var name = S.screen === 'game' ? S.players[i].name : seatName(i);
+    return '<button class="player-chip'+(i===selected?' chip-active':'')+'" id="'+prefix+i+'">'
+      + '<em class="avatar c'+i+'">'+esc(initial(name,i+1))+'</em>'+esc(firstName(name))
+      + '</button>';
+  }).join('') + '</div>';
+}
+/* Tarjeta de la partida con quién reparte y quién corta esta mano. */
+function tplDealer() {
+  var n = S.numPlayers;
+  var d = dealerFor(n, S.round, S.sittingOut);
+  function item(i, label, main) {
+    var p = S.players[i];
+    return '<div class="deal-item'+(main?' deal-main':'')+'">'
+      + '<em class="avatar c'+i+'">'+esc(initial(p.name,i+1))+'</em>'
+      + '<div class="deal-txt"><div class="deal-lbl">'+label+'</div>'
+      + '<div class="deal-name">'+esc(firstName(p.name))+'</div></div>'
+      + '</div>';
+  }
+  var even = n % 2 === 0;
+  return '<div class="card animate">'
+    + '<div class="card-label">Las cartas</div>'
+    + '<div class="deal-row">'+item(d.dealer,'Reparte',true)+item(d.cutter,'Corta',false)+'</div>'
+    + (even
+      ? (S.showDealerPick
+          ? '<div class="deal-pick"><div class="swap-hint" style="margin:0 0 10px">¿Quién reparte esta mano? Las que siguen giran hacia la derecha.</div>'
+            + dealerChips(d.dealer, 'dl-') + '</div>'
+          : '<button class="deal-change" id="btn-deal-change">Cambiar quién reparte</button>')
+      : '')
     + '</div>';
 }
 /* Equipos intercalados: Oro 1, Copa 1, Oro 2, Copa 2... */
@@ -966,12 +1039,11 @@ function teamSeatOrder(n) {
 function seatName(i) { return firstName((S.playerNames[i]||'').trim()) || 'Jugador '+(i+1); }
 /* La mesa de la partida que se está armando */
 function tplSetupMesa(n) {
-  var teams = !isIndividual(), rest = restCount()>0 ? n-1 : -1, order = [], k;
-  if (teams) order = teamSeatOrder(n);
-  else for (k=0;k<n;k++) order.push(k);
+  var teams = !isIndividual(), rest = restCount()>0 ? n-1 : -1, order = seatOrder(n), k;
+  var dealer = dealerFor(n, 1, rest).dealer;
   var seats = order.map(function(i){
     return { i:i, color:i, av:initial(S.playerNames[i], i+1), name:seatName(i),
-      team: teams ? (i<n/2 ? 'a' : 'b') : null, rest: i===rest };
+      team: teams ? (i<n/2 ? 'a' : 'b') : null, rest: i===rest, deal: i===dealer };
   });
   /* sin el que descansa, el de enfrente está a media vuelta (ver computeDuels) */
   var duels = [];
@@ -1059,6 +1131,11 @@ function tplSetup() {
     + '<div class="card-label">'+(isIndividual() ? 'Jugadores' : 'Equipos')+'</div>'
     + tplSetupMesa(n)
     + rows
+    + (n % 2 === 0
+      ? '<div class="card-label" style="margin-top:22px">Reparte primero</div>'
+        + dealerChips(dealerFor(n, 1).dealer, 'ds-')
+        + '<div class="swap-hint" style="margin:10px 0 0">Después gira hacia la derecha. Corta el de la izquierda del que reparte.</div>'
+      : '<div class="swap-hint" style="margin:16px 0 0">El descanso pasa al de la izquierda en cada mano. Reparte el de la izquierda del que descansa, y corta el de la izquierda del que reparte.</div>')
     + '</div>'
     + '<div class="card">'
     + '<div class="card-label">Puntos para ganar</div>'
@@ -1111,6 +1188,7 @@ function tplGame() {
       + header
       + '<div class="game-body">'
       + scoreSection
+      + tplDealer()
       + tplDuels()
       + tplHistory()
       + '<div style="height:6px"></div>'
@@ -1121,7 +1199,7 @@ function tplGame() {
       + '</div>';
   }
 
-  var teamsSection = isIndividual() ? tplTeamsRotating() : '';
+  var teamsSection = isIndividual() ? tplTeamsRotating() : inTMatch() ? '' : tplDealer();
 
   return '<div class="game">'
     + header
@@ -1190,6 +1268,8 @@ function tplDuels() {
             ? 'Cada uno juega contra el que tiene enfrente. Se suma lo de cada equipo y anota sólo el que hizo más, por la diferencia.'
             : 'Cada uno juega contra el que tiene enfrente y lo que saca suma para su equipo.')
         : 'Cada uno juega contra el que tiene enfrente y suma lo suyo.')+'</div>'
+    + (S.history.length && S.history[S.history.length-1].kind==='pica'
+        ? '<div class="phase-note" style="color:#f6d97f">La anterior quedó empatada, así que se repite.</div>' : '')
     + rest
     + rows
     + '</div>';
@@ -1341,12 +1421,10 @@ function picaPhaseNote() {
 }
 function tplTeamsRotating() {
   var pica = S.mode === 'pica';
-  /* en pica pica las cartas son tocables: tocás uno de cada equipo y se
-     intercambian, así los tríos siguen parejos */
+  /* los equipos los define la mesa: lo único que se puede cambiar es quién
+     descansa, y de ahí se recalculan solos */
   function card(i, side) {
-    var sel = pica && S.swapSel === i;
-    return '<div class="team-card team-'+side+(pica?' tc-tap':'')+(sel?' tc-sel':'')+'"'
-      + (pica ? ' id="sw-'+i+'"' : '') + '>'
+    return '<div class="team-card team-'+side+'">'
       + '<em class="avatar c'+i+'">'+esc(initial(S.players[i].name,i+1))+'</em>'
       + esc(firstName(S.players[i].name))+'</div>';
   }
@@ -1368,16 +1446,15 @@ function tplTeamsRotating() {
   var phase = pica ? picaPhaseNote() : '';
 
   return restCard
+    + tplDealer()
     + '<div class="card animate">'
     + '<div class="card-label">Las parejas de esta mano</div>'
     + phase
-    + (pica ? '<div class="swap-hint">Tocá un jugador de cada equipo para intercambiarlos.</div>' : '')
     + '<div class="teams-grid">'
     + '<div class="team-col"><div class="team-header team-a-hdr">'+suit('oro',15,'#e3b341')+' Oro</div>'+aCards+'</div>'
     + '<div class="vs-col">vs</div>'
     + '<div class="team-col"><div class="team-header team-b-hdr">'+suit('copa',15,'#cf4436')+' Copa</div>'+bCards+'</div>'
     + '</div>'
-    + (pica ? '<button class="btn-mezclar" id="btn-mezclar">🔀 Mezclar las parejas</button>' : '')
     + '</div>';
 }
 
@@ -1541,12 +1618,6 @@ function bind() {
       (function(idx){ on('sit-'+idx, function(){ setSittingOut(idx); }); })(i);
     }
   }
-  if (S.mode==='pica' && isIndividual() && !isPicaHand()) {
-    on('btn-mezclar', mezclar);
-    for (var si=0; si<S.numPlayers; si++) {
-      (function(idx){ on('sw-'+idx, function(){ tapSwap(idx); }); })(si);
-    }
-  }
   if (isPicaHand()) {
     for (var di=0; di<S.numPlayers; di++) {
       (function(idx){
@@ -1561,6 +1632,13 @@ function bind() {
     on('addA'+v, function(){ addPts('ptsA', v); });
     on('addB'+v, function(){ addPts('ptsB', v); });
   });
+  on('btn-deal-change', function(){ S.showDealerPick = true; render(); });
+  for (var dl=0; dl<S.numPlayers; dl++) {
+    (function(idx){
+      on('ds-'+idx, function(){ collectCasualSetup(); setDealer(idx); });
+      on('dl-'+idx, function(){ setDealer(idx); });
+    })(dl);
+  }
   on('btn-fix-last', function(){ startEdit(S.history.length-1); });
   if (S.screen==='game' && !isEditing()) {
     for (var hi=0; hi<S.history.length; hi++) {
@@ -1616,13 +1694,12 @@ function editStep(inputId, key, idx, v) {
 
 /* ── ACTIONS ── */
 function setNumPlayers(n) {
-  var cur=[];
-  for (var i=0;i<S.numPlayers;i++) { var el=q('pn'+i); cur[i]=el?el.value:(S.playerNames[i]||''); }
+  collectCasualSetup();
   /* si el modo elegido no existe para la cantidad nueva (ej. venías de pica
      pica y bajás a 4), volvemos al modo por defecto de esa cantidad */
   var ms = modesFor(n);
   var mode = ms.indexOf(S.mode) >= 0 ? S.mode : ms[0];
-  S = Object.assign({}, S, { numPlayers:n, playerNames:cur, mode:mode });
+  S = Object.assign({}, S, { numPlayers:n, mode:mode, dealerStart:0 });
   render();
 }
 function setPicaScoring(v) {
@@ -1641,11 +1718,11 @@ function startGame() {
   var target = Math.max(5, parseInt(val('tgt'))||30);
   if (isIndividual()) {
     var sit0 = restCount()>0 ? n-1 : -1;
-    var t = computeTeams(sit0, 0);
+    var t = computeTeams(sit0);
     S = Object.assign({}, S, {
-      screen:'game', target, tMatch:null,
+      screen:'game', target, tMatch:null, showDealerPick:false,
       players: names.map(function(name){ return {name:name,score:0}; }),
-      round:1, sittingOut:sit0, picaSplit:0, swapSel:null, teamA:t.teamA, teamB:t.teamB,
+      round:1, sittingOut:sit0, teamA:t.teamA, teamB:t.teamB,
       handKind:'comun', picaPts:[],
       ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false,
     });
@@ -1654,7 +1731,7 @@ function startGame() {
     for (var i=0;i<half;i++) mA.push(i);
     for (var i=half;i<n;i++) mB.push(i);
     S = Object.assign({}, S, {
-      screen:'game', target, tMatch:null,
+      screen:'game', target, tMatch:null, showDealerPick:false,
       players: names.map(function(name){ return {name:name,score:0}; }),
       teamScores:[0,0], teamAMembers:mA, teamBMembers:mB, handKind:'comun', picaPts:[],
       round:1, ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false,
@@ -1663,41 +1740,19 @@ function startGame() {
   render();
 }
 function setSittingOut(idx) {
-  var t=computeTeams(idx, S.picaSplit);
-  S = Object.assign({}, S, { sittingOut:idx, swapSel:null, teamA:t.teamA, teamB:t.teamB, ptsA:'', ptsB:'' });
-  render();
-}
-/* Mezclar = pasar a la próxima división del calendario, sin tocar el puntaje */
-function mezclar() {
-  var nsplit = (S.picaSplit||0) + 1;
-  var t = computeTeams(S.sittingOut, nsplit);
-  S = Object.assign({}, S, { picaSplit:nsplit, swapSel:null, teamA:t.teamA, teamB:t.teamB });
-  render();
-}
-/* Primer toque marca al jugador; el segundo, sobre alguien del otro equipo,
-   los intercambia. Tocar dos del mismo equipo sólo mueve la marca. */
-function tapSwap(i) {
-  var sel = S.swapSel;
-  if (sel === null || sel === undefined) { S = Object.assign({}, S, { swapSel:i }); render(); return; }
-  if (sel === i) { S = Object.assign({}, S, { swapSel:null }); render(); return; }
-  var a = S.teamA.slice(), b = S.teamB.slice();
-  var ia = a.indexOf(sel), ib = b.indexOf(sel);
-  var ja = a.indexOf(i),   jb = b.indexOf(i);
-  if (ia>=0 && jb>=0)      { a[ia]=i; b[jb]=sel; }
-  else if (ib>=0 && ja>=0) { b[ib]=i; a[ja]=sel; }
-  else { S = Object.assign({}, S, { swapSel:i }); render(); return; }
-  S = Object.assign({}, S, { teamA:a, teamB:b, swapSel:null });
+  var t=computeTeams(idx);
+  S = Object.assign({}, S, { sittingOut:idx, teamA:t.teamA, teamB:t.teamB, ptsA:'', ptsB:'' });
   render();
 }
 /* Prepara la mano siguiente en los modos de puntaje individual: rota el
    descanso, rearma los equipos y decide si la próxima es común o pica pica. */
 function advanceIndividual(np, newHistory) {
-  var ns = restCount()>0 ? (S.sittingOut+1)%S.numPlayers : -1;
-  var nsplit = (S.picaSplit||0) + 1;
+  /* el descanso pasa al de la izquierda, que es la silla anterior */
+  var ns = restCount()>0 ? (S.sittingOut-1+S.numPlayers)%S.numPlayers : -1;
   var kind = nextHandKind(newHistory);
-  var t = computeTeams(ns, nsplit);
+  var t = computeTeams(ns);
   return { players:np, history:newHistory, round:S.round+1, handKind:kind,
-    sittingOut:ns, picaSplit:nsplit, swapSel:null, picaPts:[],
+    sittingOut:ns, picaPts:[],
     teamA:t.teamA, teamB:t.teamB, ptsA:'', ptsB:'' };
 }
 
@@ -1843,10 +1898,10 @@ function goToMenu() {
 function playAgain() {
   if (isIndividual()) {
     var sit0 = restCount()>0 ? S.numPlayers-1 : -1;
-    var t=computeTeams(sit0, 0);
+    var t=computeTeams(sit0);
     S = Object.assign({}, S, { screen:'setup',
       players:S.players.map(function(p){return {name:p.name,score:0};}),
-      round:1, sittingOut:sit0, picaSplit:0, swapSel:null, teamA:t.teamA, teamB:t.teamB,
+      round:1, sittingOut:sit0, teamA:t.teamA, teamB:t.teamB,
       handKind:'comun', picaPts:[],
       ptsA:'', ptsB:'', winner:null, history:[], showHist:false, showCantos:false });
   } else {
@@ -2488,7 +2543,8 @@ function setHome(tab) {
    inputs hasta que se arranca: lo guardamos antes de redibujar para no perderlo */
 function collectCasualSetup() {
   if (S.screen!=='setup' || S.home==='torneo') return;
-  var names = [];
+  /* de todos los guardados: si bajás de 6 a 4 y volvés, no se pierden */
+  var names = (S.playerNames||[]).slice();
   for (var i=0;i<S.numPlayers;i++) { var el = q('pn'+i); names[i] = el ? el.value : (S.playerNames[i]||''); }
   var t = parseInt(val('tgt'), 10);
   S = Object.assign({}, S, { playerNames:names, target: t>=5 ? t : S.target });
@@ -2636,7 +2692,11 @@ function clearResultForm() {
 /* ── UTILS ── */
 function q(id)   { return document.getElementById(id); }
 function val(id) { var el=q(id); return el?el.value:''; }
-function firstName(name) { return (name||'').split(' ')[0]; }
+/* "Jugador 3" (sin nombre cargado) va entero: si no, serían todos "Jugador" */
+function firstName(name) {
+  name = name||'';
+  return /^Jugador \d+$/.test(name) ? name : name.split(' ')[0];
+}
 function esc(str) { var d=document.createElement('div'); d.appendChild(document.createTextNode(String(str))); return d.innerHTML; }
 
 /* ── OFFLINE / INSTALL ──
