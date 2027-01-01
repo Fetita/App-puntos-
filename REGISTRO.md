@@ -1,7 +1,7 @@
-# Registro compartido de la tabla general
+# Tabla general
 
-La tabla se guarda siempre en cada celular. Para que varios celulares sumen a la
-misma tabla hace falta una base de datos: se usa **Firestore** (Firebase), en el
+Hay una sola tabla para todos los que usan la app. Para que los celulares sumen a
+la misma tabla hace falta una base de datos: se usa **Firestore** (Firebase), en el
 plan gratis, sin tarjeta.
 
 ## Activarlo (una sola vez)
@@ -18,9 +18,10 @@ plan gratis, sin tarjeta.
 
 ## Cómo funciona
 
-- Alguien toca **Tabla → Armar un grupo** e invita a los demás con el link.
-- El link lleva un código al azar de 20 caracteres. No hay cuentas: **quien
-  tiene el link puede ver y modificar la tabla**. No lo publiques.
+- Con que uno anote cada partida alcanza: al terminar, suma sola a la tabla.
+- No hay cuentas: **cualquiera que abra la app puede ver y modificar la tabla**.
+- Si dos celulares anotan la misma partida, cuenta dos veces (se puede borrar una
+  desde la Tabla).
 - Sin conexión todo queda guardado en el celular y se sube solo después.
 - Un jugador se reconoce por el nombre, sin importar mayúsculas ni tildes. Dos
   personas distintas necesitan nombres distintos.
