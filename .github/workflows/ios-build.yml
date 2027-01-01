@@ -8,16 +8,8 @@ name: Build iOS
 #
 # Ver CI_RELEASE.md (sección iOS) para configurar los secrets.
 
+# Sólo a mano: la app se publica como web (ver pages.yml).
 on:
-  push:
-    branches: [claude/multiplayer-scoring-game-Oj11B]
-    paths:
-      - 'www/**'
-      - 'ios/**'
-      - 'package.json'
-      - 'package-lock.json'
-      - 'capacitor.config.json'
-      - '.github/workflows/ios-build.yml'
   workflow_dispatch:
     inputs:
       testflight:
