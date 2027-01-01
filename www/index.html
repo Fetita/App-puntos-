@@ -391,6 +391,15 @@
     .hist-table td:first-child { text-align:left; color:var(--cream-d); }
     .td-win  { color:var(--gold-l); font-weight:700; }
     .td-rest { opacity:.35; }
+    .hist-row { cursor:pointer; }
+    .hist-row:active td { background:rgba(227,179,65,.14); }
+    .hist-edit { color:var(--gold); font-size:12px; margin-left:3px; }
+    .hist-hint { font-size:12px; color:var(--cream-d); font-style:italic; margin-top:10px; text-align:center; }
+
+    /* corregir una mano ya anotada */
+    .edit-was { font-size:13px; color:var(--cream-d); font-style:italic; margin-bottom:14px; }
+    .edit-was b { color:var(--cream); font-style:normal; }
+    .edit-actions { display:flex; flex-direction:column; gap:10px; }
 
     .game-footer { padding:14px; position:sticky; bottom:0;
       background:linear-gradient(0deg,var(--felt-d) 70%,transparent);
@@ -618,6 +627,9 @@ var DEFAULT_STATE = {
      anota todo lo que hicieron sus jugadores) o 'diferencia' (sólo anota el
      equipo que hizo más, la diferencia entre los dos) */
   picaScoring:'suma',
+  /* editIdx: qué mano del historial se está corrigiendo (null = ninguna).
+     editDraft: los valores que se van tipeando antes de guardar. */
+  editIdx:null, editDraft:null,
   /* torneos (ver la sección TORNEO): pestaña del inicio, borrador del armado,
      el torneo, el cruce abierto en el tanteador, el cruce con el formulario de
      resultado abierto, y la config de partida suelta que se guarda mientras se
@@ -769,17 +781,50 @@ function picaEnded() {
 }
 function isPicaHand() { return S.mode==='pica' && S.handKind==='pica'; }
 /* Después de que alguien llega a PICA_FROM todavía se juega una mano común, y
-   recién la siguiente es pica pica; de ahí en más van alternando. */
-function nextHandKind(scoresAfter) {
-  if (S.mode !== 'pica') return 'comun';
-  if (!scoresAfter.some(function(s){ return s >= PICA_FROM; })) return 'comun';
-  var end = picaEnd();
-  if (scoresAfter.some(function(s){ return s >= end; })) return 'comun';
-  /* S todavía tiene el puntaje previo a esta mano: si el umbral se cruzó recién
-     ahora, la que viene es la común y el pica pica arranca en la de después */
-  var yaEstaba = picaScores().some(function(s){ return s >= PICA_FROM; });
-  if (!yaEstaba) return 'comun';
-  return S.handKind==='comun' ? 'pica' : 'comun';
+   recién la siguiente es pica pica; de ahí en más van alternando. Se deduce del
+   historial para que siga valiendo cuando se corrige una mano vieja. */
+function nextHandKind(history) {
+  if (S.mode !== 'pica' || !history.length) return 'comun';
+  var now = scoresWith(history), before = scoresWith(history.slice(0,-1)), end = picaEnd();
+  if (now.some(function(s){ return s >= end; })) return 'comun';
+  /* si el umbral se cruzó recién en la última mano, la que viene es la común y
+     el pica pica arranca en la de después */
+  if (!before.some(function(s){ return s >= PICA_FROM; })) return 'comun';
+  if (!now.some(function(s){ return s >= PICA_FROM; })) return 'comun';
+  return history[history.length-1].kind==='pica' ? 'comun' : 'pica';
+}
+/* Lo que suman las manos de un historial: por jugador en los modos
+   individuales, [Oro, Copa] en los de equipos. */
+function sumHistory(history) {
+  var sc = isIndividual() ? S.players.map(function(){ return 0; }) : [0,0];
+  history.forEach(function(h){
+    if (!isIndividual()) { sc[0] += h.ptsA; sc[1] += h.ptsB; }
+    else if (h.kind==='pica') (h.pts||[]).forEach(function(v,i){ sc[i] += v||0; });
+    else {
+      h.teamA.forEach(function(i){ sc[i] += h.ptsA; });
+      h.teamB.forEach(function(i){ sc[i] += h.ptsB; });
+    }
+  });
+  return sc;
+}
+/* El puntaje que quedaría si el historial fuera `history`. Parte del actual y
+   no de cero: una partida migrada (ver loadState) tiene puntos sin historial. */
+function scoresWith(history) {
+  var cur = isIndividual() ? S.players.map(function(p){ return p.score; }) : S.teamScores;
+  var was = sumHistory(S.history), will = sumHistory(history);
+  return cur.map(function(v,i){ return v - was[i] + will[i]; });
+}
+/* Quién ganó con este puntaje, o null si nadie llegó todavía */
+function playerWinner(np) {
+  var wp = np.filter(function(p){ return p.score>=S.target; })
+             .sort(function(a,b){ return b.score-a.score; })[0];
+  return wp ? wp.name : null;
+}
+function teamWinner(nts) {
+  if (Math.max(nts[0],nts[1]) < S.target) return null;
+  var wi = nts[0]>=nts[1]?0:1;
+  var mem = wi===0?S.teamAMembers:S.teamBMembers;
+  return 'Equipo '+(wi===0?'Oro':'Copa')+' — '+mem.map(function(i){return firstName(S.players[i].name);}).join(' + ');
 }
 /* Cada uno contra el de enfrente: partimos la mesa al medio y enfrentamos al
    que está a media vuelta. Con 7 el que descansa sale del círculo. Con 6 los
@@ -1042,6 +1087,23 @@ function tplGame() {
 
   var scoreSection = isIndividual() ? tplScoreboardRotating() : tplScoreboardTeam();
 
+  /* Corrigiendo una mano ya anotada: sólo el tanteador y la tarjeta de edición,
+     así no se mezcla con lo que se está anotando en la mano actual. */
+  if (isEditing()) {
+    return '<div class="game">'
+      + header
+      + '<div class="game-body">'
+      + scoreSection
+      + tplEdit()
+      + '<div style="height:6px"></div>'
+      + '</div>'
+      + '<div class="game-footer edit-actions">'
+      + '<button class="btn btn-gold" id="btn-edit-save">Guardar corrección</button>'
+      + '<button class="btn btn-outline" id="btn-edit-cancel">Cancelar</button>'
+      + '</div>'
+      + '</div>';
+  }
+
   /* La mano pica pica no se anota por equipos: son duelos, así que reemplaza
      tanto la tarjeta de parejas como la de anotar. */
   if (isPicaHand()) {
@@ -1130,6 +1192,64 @@ function tplDuels() {
         : 'Cada uno juega contra el que tiene enfrente y suma lo suyo.')+'</div>'
     + rest
     + rows
+    + '</div>';
+}
+
+function isEditing() {
+  return S.editIdx !== null && S.editIdx !== undefined && !!S.history[S.editIdx];
+}
+var EDIT_STEPS = [-1,1,2,3];
+function editSteps(prefix, cls) {
+  return EDIT_STEPS.map(function(v){
+    return '<button class="'+cls+'" id="'+prefix+'-'+(v<0?'m':'')+Math.abs(v)+'">'+(v<0?'−':'+')+Math.abs(v)+'</button>';
+  }).join('');
+}
+/* Corregir una mano del historial: los mismos campos con que se anotó (Oro vs
+   Copa, o los duelos si fue pica pica), cargados con lo que se había puesto. */
+function tplEdit() {
+  var h = S.history[S.editIdx], d = S.editDraft || {};
+  var body = '', was = '';
+  if (h.kind==='pica') {
+    var side = function(i) {
+      return '<div class="duel-side">'
+        + '<div class="duel-name"><em class="avatar c'+i+'">'+esc(initial(S.players[i].name,i+1))+'</em>'
+        + esc(firstName(S.players[i].name))+'</div>'
+        + '<input class="duel-input" id="edp-'+i+'" type="number" min="0" max="9999" inputmode="numeric"'
+        + ' placeholder="0" value="'+esc((d.pts&&d.pts[i])||'')+'">'
+        + '<div class="duel-steps">'+editSteps('eds-'+i,'duel-step')+'</div>'
+        + '</div>';
+    };
+    body = (h.duels||[]).map(function(du){
+      return '<div class="duel">'+side(du[0])+'<div class="duel-vs">vs</div>'+side(du[1])+'</div>';
+    }).join('');
+    if (h.sittingOut>=0) body = '<div class="phase-note">Descansó '+esc(firstName(S.players[h.sittingOut].name))+'.</div>' + body;
+    was = (h.duels||[]).map(function(du){
+      return esc(firstName(S.players[du[0]].name))+' <b>'+((h.pts&&h.pts[du[0]])||0)+'</b> – <b>'
+        + ((h.pts&&h.pts[du[1]])||0)+'</b> '+esc(firstName(S.players[du[1]].name));
+    }).join('<br>');
+    was = '<br>' + was;
+  } else {
+    var nameA = isIndividual() ? teamShort(h.teamA,'Oro') : entryLabel('a');
+    var nameB = isIndividual() ? teamShort(h.teamB,'Copa') : entryLabel('b');
+    body = '<div class="score-entry">'
+      + '<div class="score-col">'
+      + '<div class="se-label se-a'+(inTMatch()?' se-t':'')+'">'+nameA+'</div>'
+      + '<input class="big-input ia" id="edA" type="number" min="0" max="9999" inputmode="numeric" placeholder="0" value="'+esc(d.ptsA||'')+'">'
+      + '<div class="steppers">'+editSteps('edsA','step-btn step-a')+'</div>'
+      + '</div>'
+      + '<div class="score-vs">vs</div>'
+      + '<div class="score-col">'
+      + '<div class="se-label se-b'+(inTMatch()?' se-t':'')+'">'+nameB+'</div>'
+      + '<input class="big-input ib" id="edB" type="number" min="0" max="9999" inputmode="numeric" placeholder="0" value="'+esc(d.ptsB||'')+'">'
+      + '<div class="steppers">'+editSteps('edsB','step-btn step-b')+'</div>'
+      + '</div>'
+      + '</div>';
+    was = esc(sideShort('a'))+' <b>'+h.ptsA+'</b> – <b>'+h.ptsB+'</b> '+esc(sideShort('b'));
+  }
+  return '<div class="card animate">'
+    + '<div class="card-label">✎ Corregir la mano '+h.round+'ª'+(h.kind==='pica'?' (pica pica)':'')+'</div>'
+    + '<div class="edit-was">Se había anotado: '+was+'</div>'
+    + body
     + '</div>';
 }
 
@@ -1266,7 +1386,7 @@ function tplHistory() {
   var inner = '';
   if (isIndividual()) {
     var ths = S.players.map(function(p){ return '<th>'+esc(firstName(p.name))+'</th>'; }).join('');
-    var trs = S.history.map(function(h){
+    var trs = S.history.map(function(h,hi){
       var tds = S.players.map(function(_,i){
         if (h.sittingOut>=0 && i===h.sittingOut) return '<td class="td-rest">·</td>';
         /* en las manos pica pica cada uno anotó lo suyo en su duelo: ganó el
@@ -1284,13 +1404,13 @@ function tplHistory() {
         var isWin = pts===Math.max(h.ptsA,h.ptsB) && h.ptsA!==h.ptsB;
         return '<td class="'+(isWin?'td-win':'')+'">'+pts+'</td>';
       }).join('');
-      return '<tr><td>'+h.round+'ª'+(h.kind==='pica'?' ✦':'')+'</td>'+tds+'</tr>';
+      return '<tr class="hist-row" id="eh-'+hi+'"><td>'+h.round+'ª'+(h.kind==='pica'?' ✦':'')+'<span class="hist-edit">✎</span></td>'+tds+'</tr>';
     }).join('');
     inner = '<table class="hist-table"><thead><tr><th></th>'+ths+'</tr></thead><tbody>'+trs+'</tbody></table>';
   } else {
-    var trs = S.history.map(function(h){
+    var trs = S.history.map(function(h,hi){
       var winA=h.ptsA>h.ptsB, winB=h.ptsB>h.ptsA;
-      return '<tr><td>'+h.round+'ª'+(h.kind==='pica'?' ✦':'')+'</td>'
+      return '<tr class="hist-row" id="eh-'+hi+'"><td>'+h.round+'ª'+(h.kind==='pica'?' ✦':'')+'<span class="hist-edit">✎</span></td>'
         + '<td class="'+(winA?'td-win':'')+'">'+h.ptsA+'</td>'
         + '<td class="'+(winB?'td-win':'')+'">'+h.ptsB+'</td></tr>';
     }).join('');
@@ -1298,10 +1418,11 @@ function tplHistory() {
   }
   return '<div class="card">'
     + '<div class="hist-toggle" id="btn-hist">'
-    + '<span class="ht-label">Las manos jugadas ('+S.history.length+')</span>'
+    + '<span class="ht-label">Las manos jugadas ('+S.history.length+') · ✎ corregir</span>'
     + '<span class="ht-arrow">'+(S.showHist?'▲':'▼')+'</span>'
     + '</div>'
-    + '<div class="'+(S.showHist?'':'hidden')+'">'+inner+'</div>'
+    + '<div class="'+(S.showHist?'':'hidden')+'">'+inner
+    + '<div class="hist-hint">¿Le erraron? Tocá una mano para corregir los puntos.</div></div>'
     + '</div>';
 }
 
@@ -1371,6 +1492,8 @@ function tplWinner() {
     + '<div class="card final-list" style="width:100%">'+inner+'</div>'
     + '<div style="height:18px"></div>'
     + '<button class="btn btn-gold" id="btn-again">Otra mano</button>'
+    + (S.history.length ? '<div style="height:10px"></div>'
+      + '<button class="btn btn-outline" id="btn-fix-last">✎ Corregir la última mano</button>' : '')
     + '</div>';
 }
 
@@ -1438,6 +1561,32 @@ function bind() {
     on('addA'+v, function(){ addPts('ptsA', v); });
     on('addB'+v, function(){ addPts('ptsB', v); });
   });
+  on('btn-fix-last', function(){ startEdit(S.history.length-1); });
+  if (S.screen==='game' && !isEditing()) {
+    for (var hi=0; hi<S.history.length; hi++) {
+      (function(idx){ on('eh-'+idx, function(){ startEdit(idx); }); })(hi);
+    }
+  }
+  if (isEditing()) {
+    on('btn-edit-save', saveEdit);
+    on('btn-edit-cancel', cancelEdit);
+    var bindEdit = function(id, set) {
+      var el = q(id); if (el) el.addEventListener('input', function(){ set(el.value); });
+    };
+    bindEdit('edA', function(v){ S.editDraft.ptsA = v; });
+    bindEdit('edB', function(v){ S.editDraft.ptsB = v; });
+    EDIT_STEPS.forEach(function(v){
+      var suf = (v<0?'m':'')+Math.abs(v);
+      on('edsA-'+suf, function(){ editStep('edA', 'ptsA', null, v); });
+      on('edsB-'+suf, function(){ editStep('edB', 'ptsB', null, v); });
+      for (var ei=0; ei<S.numPlayers; ei++) {
+        (function(idx){ on('eds-'+idx+'-'+suf, function(){ editStep('edp-'+idx, 'pts', idx, v); }); })(ei);
+      }
+    });
+    for (var ep=0; ep<S.numPlayers; ep++) {
+      (function(idx){ bindEdit('edp-'+idx, function(v){ S.editDraft.pts[idx] = v; }); })(ep);
+    }
+  }
   on('btn-cantos', function(){ S.showCantos = !S.showCantos; render(); });
   for (var ci=0; ci<CANTOS.length; ci++) {
     (function(c){
@@ -1455,6 +1604,14 @@ function addPts(key, v) {
   var cur = parseInt(S[key])||0;
   S[key] = String(cur+v);
   var el = q(key); if(el) el.value = S[key];
+}
+
+/* stepper de la edición: igual que addPts pero nunca baja de 0 */
+function editStep(inputId, key, idx, v) {
+  var d = S.editDraft, cur = parseInt(idx===null ? d[key] : d[key][idx])||0;
+  var nv = String(Math.max(0, cur+v));
+  if (idx===null) d[key] = nv; else d[key][idx] = nv;
+  var el = q(inputId); if(el) el.value = nv;
 }
 
 /* ── ACTIONS ── */
@@ -1537,7 +1694,7 @@ function tapSwap(i) {
 function advanceIndividual(np, newHistory) {
   var ns = restCount()>0 ? (S.sittingOut+1)%S.numPlayers : -1;
   var nsplit = (S.picaSplit||0) + 1;
-  var kind = nextHandKind(np.map(function(p){ return p.score; }));
+  var kind = nextHandKind(newHistory);
   var t = computeTeams(ns, nsplit);
   return { players:np, history:newHistory, round:S.round+1, handKind:kind,
     sittingOut:ns, picaSplit:nsplit, swapSel:null, picaPts:[],
@@ -1548,20 +1705,27 @@ function advanceIndividual(np, newHistory) {
    ganador y, si no, prepara la mano siguiente (común o pica pica). */
 function finishTeamRound(ptsA, ptsB, newHistory) {
   var nts=[S.teamScores[0]+ptsA, S.teamScores[1]+ptsB];
-  if (Math.max(nts[0],nts[1])>=S.target) {
-    if (inTMatch()) { finishTMatch(nts, newHistory); return; }
-    var wi = nts[0]>=nts[1]?0:1;
-    var mem = wi===0?S.teamAMembers:S.teamBMembers;
-    var wn = 'Equipo '+(wi===0?'Oro':'Copa')+' — '+mem.map(function(i){return firstName(S.players[i].name);}).join(' + ');
-    S = Object.assign({}, S, { teamScores:nts, history:newHistory, winner:wn, round:S.round+1, screen:'winner' });
-  } else {
-    var kind = nextHandKind(nts);
-    S = Object.assign({}, S, { teamScores:nts, history:newHistory, round:S.round+1,
-      handKind:kind, picaPts:[], ptsA:'', ptsB:'' });
-  }
+  var wn = teamWinner(nts);
+  if (wn && inTMatch()) { finishTMatch(nts, newHistory); return; }
+  /* la mano siguiente se prepara aunque haya ganador: si corrigen la última y
+     ya no gana nadie, la partida queda lista para seguir */
+  S = Object.assign({}, S, { teamScores:nts, history:newHistory, round:S.round+1,
+    handKind:nextHandKind(newHistory), picaPts:[], ptsA:'', ptsB:'' },
+    wn ? { winner:wn, screen:'winner' } : {});
   render();
 }
 
+/* Lo que anota cada equipo en una mano pica pica de 6, a suma o a diferencia */
+function picaTeamPts(gain) {
+  var sum = function(m){ return m.reduce(function(t,i){ return t+(gain[i]||0); }, 0); };
+  var pA = sum(S.teamAMembers), pB = sum(S.teamBMembers);
+  return S.picaScoring === 'diferencia' ? [Math.max(0, pA-pB), Math.max(0, pB-pA)] : [pA, pB];
+}
+/* Lo mismo que finishTeamRound para los modos de puntaje individual */
+function finishIndividual(np, newHistory) {
+  var w = playerWinner(np);
+  S = Object.assign({}, S, advanceIndividual(np, newHistory), w ? { winner:w, screen:'winner' } : {});
+}
 /* Mano pica pica: cada duelo aporta los puntos de sus dos jugadores. */
 function submitPicaRound() {
   var duels = computeDuels(restCount()>0 ? S.sittingOut : -1);
@@ -1571,12 +1735,7 @@ function submitPicaRound() {
   });
   /* pica pica de 6: equipos fijos, lo de cada duelo va al equipo del jugador */
   if (isPicaTeams()) {
-    var sum = function(m){ return m.reduce(function(t,i){ return t+(gain[i]||0); }, 0); };
-    var pA = sum(S.teamAMembers), pB = sum(S.teamBMembers);
-    if (S.picaScoring === 'diferencia') {
-      var d = pA - pB;
-      pA = Math.max(0, d); pB = Math.max(0, -d);
-    }
+    var tp = picaTeamPts(gain), pA = tp[0], pB = tp[1];
     finishTeamRound(pA, pB, S.history.concat([{ round:S.round, kind:'pica', ptsA:pA, ptsB:pB,
       duels:duels.map(function(d){ return d.slice(); }),
       pts:S.players.map(function(_,i){ return gain[i]||0; }) }]));
@@ -1587,13 +1746,7 @@ function submitPicaRound() {
     sittingOut:restCount()>0 ? S.sittingOut : -1,
     duels:duels.map(function(d){ return d.slice(); }),
     pts:S.players.map(function(_,i){ return gain[i]||0; }) }]);
-  var mx = Math.max.apply(null, np.map(function(p){ return p.score; }));
-  if (mx>=S.target) {
-    var wp = np.filter(function(p){return p.score>=S.target;}).sort(function(a,b){return b.score-a.score;})[0];
-    S = Object.assign({}, S, { players:np, history:newHistory, winner:wp.name, round:S.round+1, screen:'winner' });
-  } else {
-    S = Object.assign({}, S, advanceIndividual(np, newHistory));
-  }
+  finishIndividual(np, newHistory);
   render();
 }
 
@@ -1611,20 +1764,72 @@ function submitRound() {
       var g = S.teamA.indexOf(i)>=0?ptsA : S.teamB.indexOf(i)>=0?ptsB : 0;
       return { name:p.name, score:p.score+g };
     });
-    var mx = Math.max.apply(null, np.map(function(p){ return p.score; }));
-    if (mx>=S.target) {
-      var wp = np.filter(function(p){return p.score>=S.target;}).sort(function(a,b){return b.score-a.score;})[0];
-      S = Object.assign({}, S, { players:np, history:newHistory, winner:wp.name, round:S.round+1, screen:'winner' });
-    } else {
-      S = Object.assign({}, S, advanceIndividual(np, newHistory));
-    }
+    finishIndividual(np, newHistory);
   } else {
     finishTeamRound(ptsA, ptsB, newHistory);
     return;
   }
   render();
 }
+/* ── CORREGIR UNA MANO ── */
+function startEdit(idx) {
+  var h = S.history[idx];
+  if (!h) return;
+  var draft = h.kind==='pica'
+    ? { pts:S.players.map(function(_,i){ return String((h.pts&&h.pts[i])||0); }) }
+    : { ptsA:String(h.ptsA), ptsB:String(h.ptsB) };
+  /* desde la pantalla del ganador se vuelve a la partida para corregir */
+  S = Object.assign({}, S, { screen:'game', winner:null, editIdx:idx, editDraft:draft });
+  render();
+  window.scrollTo(0,0);
+}
+/* Reemplaza la mano en el historial y recalcula el puntaje, así una corrección
+   vieja se arrastra bien a las manos siguientes. */
+function saveEdit() {
+  var h = S.history[S.editIdx], d = S.editDraft;
+  var num = function(v){ return Math.max(0, parseInt(v)||0); };
+  var fixed = Object.assign({}, h);
+  if (h.kind==='pica') {
+    fixed.pts = S.players.map(function(){ return 0; });
+    (h.duels||[]).forEach(function(du){ du.forEach(function(i){ fixed.pts[i] = num(d.pts[i]); }); });
+    if (isPicaTeams()) { var tp = picaTeamPts(fixed.pts); fixed.ptsA = tp[0]; fixed.ptsB = tp[1]; }
+  } else {
+    fixed.ptsA = num(d.ptsA); fixed.ptsB = num(d.ptsB);
+  }
+  var newHistory = S.history.slice();
+  newHistory[S.editIdx] = fixed;
+  var sc = scoresWith(newHistory), w;
+  var upd = { history:newHistory, editIdx:null, editDraft:null };
+  /* corregir puede cambiar cuándo se cruzó PICA_FROM, y con eso si la mano que
+     sigue es común o pica pica */
+  var kind = nextHandKind(newHistory);
+  if (kind !== S.handKind) { upd.handKind = kind; upd.picaPts = []; upd.ptsA = ''; upd.ptsB = ''; }
+  if (isIndividual()) {
+    upd.players = S.players.map(function(p,i){ return { name:p.name, score:sc[i] }; });
+    w = playerWinner(upd.players);
+  } else {
+    upd.teamScores = sc;
+    w = teamWinner(sc);
+    if (w && inTMatch()) {
+      /* finishTMatch cuenta una mano más, y acá no se jugó ninguna */
+      S = Object.assign({}, S, { editIdx:null, editDraft:null, round:S.round-1 });
+      finishTMatch(sc, newHistory);
+      return;
+    }
+  }
+  if (w) { upd.winner = w; upd.screen = 'winner'; }
+  S = Object.assign({}, S, upd);
+  render();
+}
+function cancelEdit() {
+  /* si veníamos del ganador y no se cambió nada, volvemos ahí */
+  var w = isIndividual() ? playerWinner(S.players) : teamWinner(S.teamScores);
+  S = Object.assign({}, S, { editIdx:null, editDraft:null }, w ? { winner:w, screen:'winner' } : {});
+  render();
+}
 function goToMenu() {
+  /* corrigiendo una mano, la ← sólo cancela la corrección */
+  if (isEditing()) { cancelEdit(); return; }
   /* en un cruce de torneo no se pierde nada: queda en pausa con sus manos */
   if (inTMatch()) { leaveMatch(); return; }
   if (!confirm('¿Abandonar la partida y volver al menú?')) return;
